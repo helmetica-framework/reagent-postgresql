@@ -1,0 +1,43 @@
+= Connect your application
+
+Credentials are provided in the same namespace as the claim, in a Secret named after the claim (or `credentials.prefix`) plus a hash of the claim's group and kind.
+The full name is in the CredentialConfig's `status.secretName`, and `kubectl get secrets` in your namespace shows it.
+
+Mount it as environment variables:
+
+[source,yaml]
+----
+envFrom:
+  - secretRef:
+      name: db-1a2b3c4d
+----
+
+[cols="2,5",options="header"]
+|===
+|Key |Notes
+
+|`POSTGRESQL_HOST`
+|Fully qualified name of the read-write service in the instance namespace. It always reaches the primary.
+
+|`POSTGRESQL_PORT`
+|`5432`
+
+|`POSTGRESQL_USER`
+|`app`, the owner of the database.
+
+|`POSTGRESQL_PASSWORD`
+|The owner's password.
+
+|`POSTGRESQL_DB`
+|`app`
+
+|`POSTGRESQL_URL`
+|`postgres://app:<password>@<host>:5432/app?sslmode=verify-full`, with the password URL-encoded. Point `PGSSLROOTCERT` (or your driver's equivalent) at `ca.crt`.
+
+|`ca.crt`
+|The CA certificate the server's TLS certificate is signed with.
+|===
+
+There is no superuser access.
+Only the claim's namespace may connect.
+Allow more namespaces with `network.allowedNamespaces`, or every namespace with `network.allowAllNamespaces`.

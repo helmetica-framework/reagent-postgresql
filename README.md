@@ -1,16 +1,17 @@
-# Ferment
+# postgresql
 
-Small bit of transformed matter added to base mass to convert whole, like leaven in dough.
+A helmetica reagent for PostgreSQL, wrapping `vshnpostgresql` as its prima materia and running on the CloudNativePG operator.
 
-This repository contains the starter chart helmetica's transmuter creates every reagent from.
-Transmuting copies this README into the new reagent: replace it there with a short description of the service and a link to its docs.
+Ordering one provisions one to three PostgreSQL instances with TLS, network policies and credentials.
 
-Documentation: https://docs.helmetica.io/ferment/
+Documentation: https://docs.helmetica.io/reagent-postgresql/
 
 ## Development
 
 ```console
-$ just test        # lint and unit tests, no cluster needed
-$ just touchstone  # end to end against a running athanor
+$ just test        # helm lint and the offline unit tests, no cluster needed
+$ just touchstone  # end to end against a running athanor, installs CloudNativePG first
 $ just docs        # preview the docs
 ```
+
+The CloudNativePG operator needs chrysopoeia v0.3.0 or newer (DependencyGroup `localRules`).

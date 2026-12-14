@@ -2,4 +2,11 @@
 #
 # Regenerate with that command. Add --check to fail on a stale file instead of writing it.
 
-{}
+vshnpostgresql:
+  cluster:
+    enablePDB: false
+    instances: 1
+    storage:
+      size: 5Gi
+  version:
+    postgresql: "17"

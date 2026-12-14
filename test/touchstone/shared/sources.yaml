@@ -35,6 +35,10 @@ metadata:
   name: (join('', ['v', $major, '-', $id, '.', $chart]))
   namespace: ($values.helmeticaNamespace)
 spec:
+  # The CloudNativePG operator, installed by the Justfile's _setup_upstream_crds.
+  requires:
+  - dependencyGroup:
+      name: cnpg
   reference:
     apiVersion: source.toolkit.fluxcd.io/v1
     kind: OCIRepository

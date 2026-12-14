@@ -1,8 +1,30 @@
-= Ferment
+= PostgreSQL
 
-A small bit of transformed matter added to a base mass to convert the whole, like leaven in dough.
-The Philosopher's Stone was often called "ferment" for this reason.
+A PostgreSQL service, built on the `vshnpostgresql` chart as its prima materia, which runs PostgreSQL with the CloudNativePG operator.
 
-Ferment is the starter chart the xref:transmuter::index.adoc[transmuter] creates every reagent from.
-Everything in it ends up in each new reagent, so these pages describe what a fresh reagent contains and how its tests work.
-The terms are explained in xref:ROOT::concepts.adoc[Concepts].
+Ordering one provisions one to three PostgreSQL instances: a primary and streaming replicas CloudNativePG fails over to.
+It comes with TLS, network policies and credentials, provided to you in your namespace.
+
+== Values
+
+[cols="2,1,5",options="header"]
+|===
+|Value |Default |Notes
+
+|`service.instances`
+|`1`
+|`1`, `2` or `3`. More than one adds a PodDisruptionBudget.
+
+|`service.majorVersion`
+|`"17"`
+|`"15"` to `"18"`. Raising it on a running instance is a major upgrade.
+
+|`service.storage.size`
+|`5Gi`
+|The volume of each instance.
+|===
+
+== Operating it
+
+The CloudNativePG operator has to run in the cluster, harnessed by chrysopoeia through the `cnpg` DependencyGroup.
+`just _setup_upstream_crds` in this repository installs both.

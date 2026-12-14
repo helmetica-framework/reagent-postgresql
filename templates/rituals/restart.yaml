@@ -5,7 +5,7 @@ metadata:
   labels:
     {{- include "azoth.labels" . | nindent 4 }}
 spec:
-  description: Restart the application
+  description: Restart the PostgreSQL instances, one after the other
   jobTemplate:
     spec:
       template:
@@ -14,6 +14,18 @@ spec:
             - name: restart
               # renovate: datasource=docker depName=registry.k8s.io/kubectl
               image: registry.k8s.io/kubectl:v1.34.1
+              # CloudNativePG rolls the instances when this annotation changes, the same
+              # thing `kubectl cnpg restart` does. The image has no shell for a date, the
+              # job pod's name is just as new on every run.
               command: ["kubectl"]
-              args: ["rollout", "restart", "deployment/{{ .Release.Name }}"]
+              args:
+                - annotate
+                - cluster.postgresql.cnpg.io/{{ .Values.vshnpostgresql.fullnameOverride }}
+                - kubectl.kubernetes.io/restartedAt=$(POD_NAME)
+                - --overwrite
+              env:
+                - name: POD_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.name
           restartPolicy: Never
