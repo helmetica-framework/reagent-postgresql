@@ -1,0 +1,112 @@
+# How this service is backed up. The backup controller reads these off the instance; the
+# framework itself knows nothing about backups.
+backup:
+  # Whether the service is backed up at all.
+  enabled: true
+
+  # Who takes the backups.
+  #   Schedule   - the backup controller provisions a bucket and drives k8up over the
+  #                service's volumes.
+  #   BucketOnly - it provisions the bucket and stops there, for a service whose own
+  #                operator writes backups to object storage (CloudNativePG, MariaDB).
+  '#mode':
+    type: string
+    enum: [Schedule, BucketOnly]
+  mode: Schedule
+
+  # When each job runs, as a cron expression or a k8up shortcut like `@daily-random`.
+  # Only used with mode Schedule.
+  #
+  # An empty backup gets a nightly time between 22:00 and 06:00, generated from the name
+  # of the instance so that it stays put across upgrades and no two instances start in the
+  # same minute. Empty prune and check take the backup controller's default, which runs
+  # them weekly.
+  schedule:
+    backup: ""
+    prune: ""
+    check: ""
+
+  # The COSI classes the bucket is provisioned from. Empty takes the backup controller's
+  # default, which is how a cluster keeps all its backups in one place.
+  bucketClassName: ""
+  bucketAccessClassName: ""
+
+  # How many backups survive a prune. All zero takes the backup controller's default
+  # retention. Only used with mode Schedule.
+  retention:
+    keepLast: 0
+    keepHourly: 0
+    keepDaily: 0
+    keepWeekly: 0
+    keepMonthly: 0
+    keepYearly: 0
+
+# Collect billing relevant values from the claim.
+'#billing':
+  export: false
+billing:
+  # Whether the framework should bill this service
+  enabled: true
+  # metadata:
+  #   sla: guaranteed
+  metadata: {}
+  # items:
+  #   storage: "10Gi"
+  items: {}
+
+network:
+  # Whether the framework seals this service off at all. A reagent that writes its own
+  # network policies turns this off. Not settable on a claim.
+  '#enabled':
+    export: false
+  enabled: true
+
+  # A list of allowed namespaces. The namespace where the claim resides is
+  # always included implicitly.
+  '#allowedNamespaces':
+    items:
+      '#':
+        type: string
+  allowedNamespaces: []
+
+  # Allow access from all namespaces.
+  allowAllNamespaces: false
+
+  # Make this service reachable from outside the cluster. The address and port are
+  # reported on the instance's connetion details.
+  expose: false
+
+  # What `expose` makes reachable, one entry per port. Sigillum picks the outside port.
+  # Not settable on a claim.
+  #
+  #   exposures:
+  #     - name: myservice
+  #       protocol: TCP
+  #       backend:
+  #         service: myservice
+  #         port: 1234
+  '#exposures':
+    export: false
+  exposures: []
+
+# When this service's maintenance runs. The adept reads these off the instance.
+maintenance:
+  # Whether this service takes part in maintenance at all. Not settable on a claim.
+  '#enabled':
+    export: false
+  enabled: true
+
+  # Which MaintenanceWindow this instance starts in. Empty takes the
+  # operator's default window.
+  window: ""
+
+  # Whether maintenance runs at all. A suspended instance keeps its schedule
+  # and does not fire it.
+  suspend: false
+
+credentials:
+  # Prefix of the Secret name holding the connection details. Defaults to the claim name.
+  prefix: ""
+
+# The service's values go here
+service: {}
