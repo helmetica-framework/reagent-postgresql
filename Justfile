@@ -215,7 +215,7 @@ infuse namespace="default" id="": _setup_upstream_crds build
 
     suffix=""
     if [ -n "{{ id }}" ]; then suffix="-{{ id }}"; fi
-    group="v{{ major }}$suffix.{{ chart }}"
+    group="v{{ major }}$suffix.vshn{{ chart }}"
 
     # best effort pluralization
     lower='{{ lowercase(chart) }}'
@@ -330,7 +330,7 @@ decant namespace="default" id="": && _remove_upstream_crds
 
     suffix=""
     if [ -n "{{ id }}" ]; then suffix="-{{ id }}"; fi
-    group="v{{ major }}$suffix.{{ chart }}"
+    group="v{{ major }}$suffix.vshn{{ chart }}"
     crd=$(kubectl get crd -o jsonpath="{.items[?(@.spec.group=='$group.helmetica-bundles.io')].metadata.name}")
 
     # The instance goes first: chrysopoeia uninstalls the release behind it.
