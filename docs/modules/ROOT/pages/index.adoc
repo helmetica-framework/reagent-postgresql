@@ -27,4 +27,4 @@ It comes with TLS, network policies and credentials, provided to you in your nam
 == Operating it
 
 The CloudNativePG operator has to run in the cluster, harnessed by chrysopoeia through the `cnpg` DependencyGroup.
-`just _setup_upstream_crds` in this repository installs both.
+`just _setup_upstream_crds` in this repository installs both from the manifests in `upstream/cnpg/`.

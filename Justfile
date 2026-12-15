@@ -166,180 +166,23 @@ _setup_upstream_crds:
     set -euo pipefail
     test -n "{{ HELMETICA_NAMESPACE }}" \
         || { echo "chrysopoeia-controller-manager not found; is chrysopoeia installed?" >&2; exit 1; }
-    kubectl apply -f - <<'EOF'
-    apiVersion: image.toolkit.fluxcd.io/v1
-    kind: ImageRepository
-    metadata:
-      name: cnpg-operator-v0
-      namespace: {{ HELMETICA_NAMESPACE }}
-    spec:
-      exclusionList:
-      - ^.*\.sig$
-      - ^sha256-.+$
-      image: ghcr.io/cloudnative-pg/charts/cloudnative-pg
-      interval: 12h
-      provider: generic
-    ---
-    apiVersion: source.toolkit.fluxcd.io/v1
-    kind: OCIRepository
-    metadata:
-      name: cnpg-operator-v0
-      namespace: {{ HELMETICA_NAMESPACE }}
-    spec:
-      interval: 12h
-      provider: generic
-      ref:
-        semver: 0.x
-      timeout: 60s
-      url: oci://ghcr.io/cloudnative-pg/charts/cloudnative-pg
-    ---
-    apiVersion: chrysopoeia.helmetica.io/v1
-    kind: ClaimDefinition
-    metadata:
-      name: v0.cnpg-operator
-      namespace: {{ HELMETICA_NAMESPACE }}
-    spec:
-      crdNames:
-        kind: CNPGOperator
-        plural: cnpgoperators
-      # The chart registers the operator's admission webhooks, which the operator
-      # refuses to start without.
-      instancePermissions:
-        additionalClusterRules:
-          - apiGroups: [admissionregistration.k8s.io]
-            resources: [mutatingwebhookconfigurations, validatingwebhookconfigurations]
-            verbs: [create, get, list, watch, update, patch, delete]
-      provides:
-      - dependencyGroup:
-          name: cnpg
-      manages:
-      - dependencyGroup:
-          name: cnpg
-      reference:
-        apiVersion: source.toolkit.fluxcd.io/v1
-        kind: OCIRepository
-        name: cnpg-operator-v0
-      versionDiscovery:
-        reference:
-          apiVersion: image.toolkit.fluxcd.io/v1
-          kind: ImageRepository
-          name: cnpg-operator-v0
-    ---
-    apiVersion: chrysopoeia.helmetica.io/v1
-    kind: DependencyGroup
-    metadata:
-      name: cnpg
-    spec:
-      # What the chart's own ClusterRole grants cluster wide, rbac.create being off.
-      clusterRules:
-        - apiGroups: [""]
-          resources: [nodes]
-          verbs: [get, list, watch]
-        # The operator injects its CA into its own webhooks.
-        - apiGroups: [admissionregistration.k8s.io]
-          resources: [mutatingwebhookconfigurations, validatingwebhookconfigurations]
-          verbs: [get, patch]
-        - apiGroups: [postgresql.cnpg.io]
-          resources: [clusterimagecatalogs]
-          verbs: [get, list, watch]
-      crds:
-        - name: backups.postgresql.cnpg.io
-        - name: clusterimagecatalogs.postgresql.cnpg.io
-        - name: clusters.postgresql.cnpg.io
-        - name: databaseroles.postgresql.cnpg.io
-        - name: databases.postgresql.cnpg.io
-        - name: failoverquorums.postgresql.cnpg.io
-        - name: imagecatalogs.postgresql.cnpg.io
-        - name: poolers.postgresql.cnpg.io
-        - name: publications.postgresql.cnpg.io
-        - name: scheduledbackups.postgresql.cnpg.io
-        - name: subscriptions.postgresql.cnpg.io
-      harnessRef:
-        kind: OperatorHarness
-        name: cnpg
-      # In the operator's own namespace: its config, the webhook certificate it
-      # generates and owns by its Deployment, its leader election lease and events.
-      localRules:
-        - apiGroups: [""]
-          resources: [configmaps, secrets, events]
-          verbs: [create, get, list, watch, update, patch, delete]
-        - apiGroups: [apps]
-          resources: [deployments]
-          verbs: [get, list, watch]
-        - apiGroups: [discovery.k8s.io]
-          resources: [endpointslices]
-          verbs: [get, list, watch]
-        - apiGroups: [coordination.k8s.io]
-          resources: [leases]
-          verbs: [create, get, list, watch, update, delete]
-        - apiGroups: [events.k8s.io]
-          resources: [events]
-          verbs: [create, patch]
-      rules:
-        - apiGroups: ['*']
-          resources: ['*']
-          verbs: ['*']
-    EOF
-    kubectl -n {{ HELMETICA_NAMESPACE }} wait --for condition=Ready \
-        "claimdefinition/v0.cnpg-operator" --timeout 120s
-    kubectl apply -f - <<EOF
-    apiVersion: v0.cnpg-operator.helmetica-bundles.io/bundle
-    kind: CNPGOperator
-    metadata:
-      name: cnpg-operator
-      namespace: {{ HELMETICA_NAMESPACE }}
-    spec:
-      approval:
-        strategy: Automatic
-      provides:
-      - dependencyGroup:
-          name: cnpg
-      manages:
-      - dependencyGroup:
-          name: cnpg
-      ociUrl: oci://ghcr.io/cloudnative-pg/charts/cloudnative-pg
-      values:
-        rbac:
-          create: false
-      version: 0.30.0
-    EOF
-    # Chrysopoeia denies all ingress into a namespace that manages a group, the API
-    # server's calls to the operator's webhooks included. Let those through until the
-    # framework knows about operator webhooks.
-    kubectl -n {{ HELMETICA_NAMESPACE }} wait --for=jsonpath='{.status.instanceNamespace}' \
-        "cnpgoperator/cnpg-operator" --timeout 120s
-    operator_namespace=$(kubectl -n {{ HELMETICA_NAMESPACE }} get cnpgoperator/cnpg-operator \
-        -o jsonpath='{.status.instanceNamespace}')
-    kubectl apply -f - <<EOF
-    apiVersion: networking.k8s.io/v1
-    kind: NetworkPolicy
-    metadata:
-      name: allow-webhooks
-      namespace: $operator_namespace
-    spec:
-      podSelector:
-        matchLabels:
-          app.kubernetes.io/name: cloudnative-pg
-      policyTypes:
-      - Ingress
-      ingress:
-      - ports:
-        - port: 9443
-    EOF
-    kubectl -n {{ HELMETICA_NAMESPACE }} wait --for=jsonpath='{.status.releaseStatus}'=Ready \
-        "cnpgoperator/cnpg-operator" --timeout 300s
+    ns="{{ HELMETICA_NAMESPACE }}"
+    kubectl -n "$ns" apply -f upstream/cnpg/10-operator-definition.yaml
+    kubectl -n "$ns" wait --for condition=Ready claimdefinition/v0.cnpg-operator --timeout 120s
+    kubectl -n "$ns" apply -f upstream/cnpg/20-operator.yaml
+    kubectl -n "$ns" wait --for=jsonpath='{.status.instanceNamespace}' cnpgoperator/cnpg-operator --timeout 120s
+    kubectl -n "$(kubectl -n "$ns" get cnpgoperator/cnpg-operator -o jsonpath='{.status.instanceNamespace}')" \
+        apply -f upstream/cnpg/30-allow-webhooks.yaml
+    kubectl -n "$ns" wait --for=jsonpath='{.status.releaseStatus}'=Ready cnpgoperator/cnpg-operator --timeout 300s
 
 # Remove what _setup_upstream_crds installed. Every PostgreSQL instance has to be gone first.
 _remove_upstream_crds:
     #!/usr/bin/env bash
     read -r -p "Do you want to remove the CloudNativePG operator? [y/N] " answer
     [[ "$answer" =~ ^[Yy]$ ]] || exit 0
-    kubectl -n {{ HELMETICA_NAMESPACE }} delete \
-        "cnpgoperator/cnpg-operator" \
-        "claimdefinition/v0.cnpg-operator" \
-        "ocirepository/cnpg-operator-v0" \
-        "imagerepository/cnpg-operator-v0" --ignore-not-found
-    kubectl delete dependencygroup/cnpg --ignore-not-found
+    # The operator first, so its namespace and webhook policy go with it.
+    kubectl -n {{ HELMETICA_NAMESPACE }} delete -f upstream/cnpg/20-operator.yaml --ignore-not-found
+    kubectl -n {{ HELMETICA_NAMESPACE }} delete -f upstream/cnpg/10-operator-definition.yaml --ignore-not-found
 
 # Push main, tag the current commit and push the tag to trigger the release
 release: _guard-unlinked
