@@ -1,43 +1,43 @@
 = Connect your application
 
 Credentials are provided in the same namespace as the claim, in a Secret named after the claim (or `credentials.prefix`) plus a hash of the claim's group and kind.
-The full name is in the CredentialConfig's `status.secretName`, and `kubectl get secrets` in your namespace shows it.
+The full name is in the CredentialConfig's `status.secretName`, or list it with:
 
-Mount it as environment variables:
+[source,console]
+----
+$ kubectl -n my-app get secret -l custos.helmetica.io/credentialconfig-name=credentials
+----
+
+Every connection is encrypted, and `POSTGRESQL_URL` has the client verify the server's certificate.
+Mount the Secret as environment variables and `ca.crt` as a file, and point `PGSSLROOTCERT` (or your driver's equivalent) at it:
 
 [source,yaml]
 ----
-envFrom:
-  - secretRef:
-      name: db-1a2b3c4d
+containers:
+  - name: app
+    envFrom:
+      - secretRef:
+          name: db-1a2b3c4d
+    env:
+      - name: PGSSLROOTCERT
+        value: /etc/ssl/postgresql/ca.crt
+    volumeMounts:
+      - name: postgresql-ca
+        mountPath: /etc/ssl/postgresql
+        readOnly: true
+volumes:
+  - name: postgresql-ca
+    secret:
+      secretName: db-1a2b3c4d
+      items:
+        - key: ca.crt
+          path: ca.crt
 ----
 
-[cols="2,5",options="header"]
-|===
-|Key |Notes
+To try it, run `psql "$POSTGRESQL_URL"` in such a container, for example one with the `postgres:18-alpine` image.
 
-|`POSTGRESQL_HOST`
-|Fully qualified name of the read-write service in the instance namespace. It always reaches the primary.
+The keys are listed in xref:references/credentials.adoc[Credentials].
+The user owns its database and can create tables, schemas and other objects in it; there is no superuser access.
 
-|`POSTGRESQL_PORT`
-|`5432`
-
-|`POSTGRESQL_USER`
-|`app`, the owner of the database.
-
-|`POSTGRESQL_PASSWORD`
-|The owner's password.
-
-|`POSTGRESQL_DB`
-|`app`
-
-|`POSTGRESQL_URL`
-|`postgres://app:<password>@<host>:5432/app?sslmode=verify-full`, with the password URL-encoded. Point `PGSSLROOTCERT` (or your driver's equivalent) at `ca.crt`.
-
-|`ca.crt`
-|The CA certificate the server's TLS certificate is signed with.
-|===
-
-There is no superuser access.
 Only the claim's namespace may connect.
-Allow more namespaces with `network.allowedNamespaces`, or every namespace with `network.allowAllNamespaces`.
+Allow more with `network.allowedNamespaces`, or the whole cluster with `network.allowAllNamespaces`.

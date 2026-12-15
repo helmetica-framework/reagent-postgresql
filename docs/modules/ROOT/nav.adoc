@@ -1,4 +1,19 @@
 * xref:index.adoc[Overview]
 
+.Tutorials
+* xref:tutorials/first-instance.adoc[Your first instance]
+
 .How-tos
 * xref:how-tos/connect.adoc[Connect your application]
+
+.Explanations
+* xref:explanations/topology.adoc[Topology]
+* xref:explanations/rituals.adoc[Rituals]
+
+.References
+* xref:references/credentials.adoc[Credentials]
+* xref:references/release-notes.adoc[Release notes]
+
+.Maintainers
+* xref:explanations/chart-structure.adoc[Chart structure]
+* xref:how-tos/develop.adoc[Develop and test]

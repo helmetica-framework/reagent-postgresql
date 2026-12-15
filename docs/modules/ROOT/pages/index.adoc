@@ -1,30 +1,23 @@
 = PostgreSQL
 
-A PostgreSQL service, built on the `vshnpostgresql` chart as its prima materia, which runs PostgreSQL with the CloudNativePG operator.
+[CAUTION]
+.Under development
+====
+This service is still under development and not available yet.
+What these pages describe can change before it is released.
+Don't use it for production workloads.
+====
 
-Ordering one provisions one to three PostgreSQL instances: a primary and streaming replicas CloudNativePG fails over to.
+A PostgreSQL service, built on the https://github.com/vshn/appcat-charts/tree/main/charts/vshnpostgresql[vshnpostgresql] chart as its prima materia, which runs PostgreSQL with the https://cloudnative-pg.io[CloudNativePG] operator.
+
+Ordering one provisions one to three PostgreSQL instances: a primary and streaming replicas that take over when it fails.
 It comes with TLS, network policies and credentials, provided to you in your namespace.
 
-== Values
+Not part of it yet: backups and restore, plans, and monitoring and alerting.
 
-[cols="2,1,5",options="header"]
-|===
-|Value |Default |Notes
+== Order one
 
-|`service.instances`
-|`1`
-|`1`, `2` or `3`. More than one adds a PodDisruptionBudget.
+include::partial$order-example.adoc[opts=optional]
 
-|`service.majorVersion`
-|`"18"`
-|`"15"` to `"18"`. Raising it on a running instance is a major upgrade.
-
-|`service.storage.size`
-|`5Gi`
-|The volume of each instance.
-|===
-
-== Operating it
-
-The CloudNativePG operator has to run in the cluster, harnessed by chrysopoeia through the `cnpg` DependencyGroup.
-`just _setup_upstream_crds` in this repository installs both from the manifests in `upstream/cnpg/`.
+Every value you can set is listed under xref:references/parameters.adoc[Parameters].
+Start with xref:tutorials/first-instance.adoc[Your first instance].

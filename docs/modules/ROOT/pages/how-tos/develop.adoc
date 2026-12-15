@@ -1,0 +1,26 @@
+= Develop and test
+
+[source,console]
+----
+$ just test        # helm lint and the offline unit tests, no cluster needed
+$ just touchstone  # end to end against a running athanor
+$ just docs        # build these docs, fails on warnings
+----
+
+`just test` needs azoth to be reachable for `helm dependency build`.
+What azoth renders is tested in azoth; the unit tests here cover this chart's own templates and the wiring.
+
+The `cel:` expressions in `values.yaml` are chrysopoeia's to evaluate, not helm's, so the offline tests render against the `computed.yaml` of each scenario in `test/unit/scenarios/`.
+`just values` regenerates them, and `just test` fails when they have drifted.
+The touchstone is what proves the expressions themselves.
+
+`just touchstone` and `just infuse` first install the CloudNativePG operator from the manifests in `upstream/cnpg/`, and `just decant` offers to remove it again.
+The operator needs a chrysopoeia that knows `localRules`, v0.3.0 or later.
+Chrysopoeia denies all ingress into the operator's namespace, so `upstream/cnpg/30-allow-webhooks.yaml` lets the API server reach the operator's webhooks.
+
+The touchstone tests share their setup through `test/touchstone/shared/claim.yaml`, a chainsaw step template.
+Each test folder holds a `chainsaw-test.yaml` that uses it, an `instance.yaml` with the claim, and an `assert.yaml` checked once the release is ready.
+`connect` also runs a client Job that connects with the credentials Secret over TLS.
+
+To develop against a local azoth checkout, `just link ../azoth`, and `just unlink` when done.
+`push` and `release` refuse to run while it is linked.

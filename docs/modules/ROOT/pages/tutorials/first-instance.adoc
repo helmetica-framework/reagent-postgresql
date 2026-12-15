@@ -1,0 +1,33 @@
+= Your first instance
+
+Create a claim in your namespace:
+
+[source,yaml]
+----
+apiVersion: v0.postgresql.helmetica-bundles.io/bundle
+kind: Postgresql
+metadata:
+  name: db
+  namespace: my-app
+spec:
+  approval:
+    strategy: Automatic
+  values:
+    service:
+      instances: 3
+      majorVersion: "18"
+      storage:
+        size: 20Gi
+----
+
+An empty `values` is a complete claim as well: one PostgreSQL 18 instance with 5Gi of storage.
+
+The service is provisioned in its own instance namespace:
+
+[source,console]
+----
+$ kubectl -n my-app get postgresql db -o jsonpath='{.status.instanceNamespace}'
+helx-postgresql-...
+----
+
+Then xref:how-tos/connect.adoc[connect your application].

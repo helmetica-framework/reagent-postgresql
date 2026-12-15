@@ -1,0 +1,5 @@
+= Rituals
+
+Operational actions this reagent ships:
+
+`restart`:: Restarts the PostgreSQL cluster through CloudNativePG, which rolls the instances one at a time, replicas first.
