@@ -169,6 +169,31 @@ renders in ha:
             name: postgresql-ca
             source: objectRef
   8: |
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      labels:
+        app.kubernetes.io/instance: instance
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: postgresql
+        app.kubernetes.io/version: "17"
+        helm.sh/chart: postgresql-0.0.1
+      name: allow-postgresql-peers
+    spec:
+      ingress:
+        - from:
+            - podSelector:
+                matchLabels:
+                  cnpg.io/cluster: postgresql
+          ports:
+            - port: 5432
+            - port: 8000
+      podSelector:
+        matchLabels:
+          cnpg.io/cluster: postgresql
+      policyTypes:
+        - Ingress
+  9: |
     apiVersion: adept.helmetica.io/v1
     kind: Definition
     metadata:
@@ -372,6 +397,31 @@ renders what it rendered last time:
             name: postgresql-ca
             source: objectRef
   8: |
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      labels:
+        app.kubernetes.io/instance: instance
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: postgresql
+        app.kubernetes.io/version: "17"
+        helm.sh/chart: postgresql-0.0.1
+      name: allow-postgresql-peers
+    spec:
+      ingress:
+        - from:
+            - podSelector:
+                matchLabels:
+                  cnpg.io/cluster: postgresql
+          ports:
+            - port: 5432
+            - port: 8000
+      podSelector:
+        matchLabels:
+          cnpg.io/cluster: postgresql
+      policyTypes:
+        - Ingress
+  9: |
     apiVersion: adept.helmetica.io/v1
     kind: Definition
     metadata:

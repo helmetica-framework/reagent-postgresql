@@ -76,3 +76,19 @@ tests:
       - equal:
           path: spec.enablePDB
           value: true
+
+  # Without it replicas cannot reach the primary and never join.
+  - it: lets the cluster's pods reach each other
+    values:
+      - ./scenarios/default/values.yaml
+      - ./scenarios/default/computed.yaml
+    template: templates/networkpolicy.yaml
+    asserts:
+      - equal:
+          path: spec.podSelector.matchLabels
+          value:
+            cnpg.io/cluster: postgresql
+      - equal:
+          path: spec.ingress[0].from[0].podSelector.matchLabels
+          value:
+            cnpg.io/cluster: postgresql
