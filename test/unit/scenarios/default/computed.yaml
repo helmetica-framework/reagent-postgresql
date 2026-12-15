@@ -9,4 +9,4 @@ vshnpostgresql:
     storage:
       size: 5Gi
   version:
-    postgresql: "17"
+    postgresql: "18"

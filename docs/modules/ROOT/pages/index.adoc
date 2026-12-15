@@ -16,7 +16,7 @@ It comes with TLS, network policies and credentials, provided to you in your nam
 |`1`, `2` or `3`. More than one adds a PodDisruptionBudget.
 
 |`service.majorVersion`
-|`"17"`
+|`"18"`
 |`"15"` to `"18"`. Raising it on a running instance is a major upgrade.
 
 |`service.storage.size`

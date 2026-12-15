@@ -6,5 +6,5 @@ spec:
   approval:
     strategy: Automatic
   version: ($version)
-  # Defaults of the chart's values.yaml: one PostgreSQL 17 instance.
+  # Defaults of the chart's values.yaml: one PostgreSQL 18 instance.
   values: {}

@@ -7,7 +7,7 @@ type: application
 
 version: 0.0.1
 
-appVersion: "17"
+appVersion: "18"
 
 dependencies:
   # The prima materia: a CNPG Cluster. The CloudNativePG operator has to run in the

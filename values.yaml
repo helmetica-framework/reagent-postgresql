@@ -86,7 +86,7 @@ service:
   '#majorVersion':
     type: string
     enum: ["15", "16", "17", "18"]
-  majorVersion: "17"
+  majorVersion: "18"
 
   # The size of each instance's volume.
   storage:

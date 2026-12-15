@@ -20,7 +20,7 @@ spec:
                 path: ca.crt
       containers:
         - name: client
-          image: postgres:17-alpine
+          image: postgres:18-alpine
           envFrom:
             - secretRef:
                 name: ($secret)

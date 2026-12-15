@@ -1,6 +1,6 @@
 renders in ha:
   1: |
-    raw: "The \e[0;34mpostgresql\e[0m has been installed successfully.\n\n\n   ██████   ██                       ██ ████     ██             ██   ██                  ███████    ████████\n  ██░░░░██ ░██                      ░██░██░██   ░██            ░██  ░░                  ░██░░░░██  ██░░░░░░██\n ██    ░░  ░██  ██████  ██   ██     ░██░██░░██  ░██  ██████   ██████ ██ ██    ██  █████ ░██   ░██ ██      ░░\n░██        ░██ ██░░░░██░██  ░██  ██████░██ ░░██ ░██ ░░░░░░██ ░░░██░ ░██░██   ░██ ██░░░██░███████ ░██\n░██        ░██░██   ░██░██  ░██ ██░░░██░██  ░░██░██  ███████   ░██  ░██░░██ ░██ ░███████░██░░░░  ░██    █████\n░░██    ██ ░██░██   ░██░██  ░██░██  ░██░██   ░░████ ██░░░░██   ░██  ░██ ░░████  ░██░░░░ ░██      ░░██  ░░░░██\n ░░██████  ███░░██████ ░░██████░░██████░██    ░░███░░████████  ░░██ ░██  ░░██   ░░██████░██       ░░████████\n  ░░░░░░  ░░░  ░░░░░░   ░░░░░░  ░░░░░░ ░░      ░░░  ░░░░░░░░    ░░  ░░    ░░     ░░░░░░ ░░         ░░░░░░░░\n\nCheatsheet\n----------\n\nRun Helm Tests:\n\e[0;34mhelm test --namespace instance-ns instance\e[0m\n\nGet a list of all base backups:\n\e[0;34mkubectl --namespace instance-ns get backups --selector cnpg.io/cluster=postgresql\e[0m\n\nConnect to the cluster's primary instance:\n\e[0;34mkubectl --namespace instance-ns exec --stdin --tty services/postgresql-rw -- bash\e[0m\n\nConfiguration\n-------------\n\n╭───────────────────┬──────────────────────────────────────────────────────────╮\n│ Configuration     │ Value                                                    │\n┝━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┥\n│ Cluster mode      │ standalone                                               │\n│ Type              │ postgresql                                               │\n│ Image             │ \e[0;34mghcr.io/cloudnative-pg/postgresql:17                    \e[0m │\n│ Instances         │ \e[0;32m3                                                       \e[0m │\n│ Backups           │ \e[0;31mDisabled                                                \e[0m │\n│ Storage           │ 5Gi                                                      │\n│ Storage Class     │ Default                                                  │\n│ PGBouncer         │ Disabled                                                 │\n│ Monitoring        │ \e[0;31mDisabled                                                \e[0m │\n╰───────────────────┴──────────────────────────────────────────────────────────╯\n\n\e[0;31mWarning! Backups not enabled. Recovery will not be possible! Do not use this configuration in production.\n\e[0m\n"
+    raw: "The \e[0;34mpostgresql\e[0m has been installed successfully.\n\n\n   ██████   ██                       ██ ████     ██             ██   ██                  ███████    ████████\n  ██░░░░██ ░██                      ░██░██░██   ░██            ░██  ░░                  ░██░░░░██  ██░░░░░░██\n ██    ░░  ░██  ██████  ██   ██     ░██░██░░██  ░██  ██████   ██████ ██ ██    ██  █████ ░██   ░██ ██      ░░\n░██        ░██ ██░░░░██░██  ░██  ██████░██ ░░██ ░██ ░░░░░░██ ░░░██░ ░██░██   ░██ ██░░░██░███████ ░██\n░██        ░██░██   ░██░██  ░██ ██░░░██░██  ░░██░██  ███████   ░██  ░██░░██ ░██ ░███████░██░░░░  ░██    █████\n░░██    ██ ░██░██   ░██░██  ░██░██  ░██░██   ░░████ ██░░░░██   ░██  ░██ ░░████  ░██░░░░ ░██      ░░██  ░░░░██\n ░░██████  ███░░██████ ░░██████░░██████░██    ░░███░░████████  ░░██ ░██  ░░██   ░░██████░██       ░░████████\n  ░░░░░░  ░░░  ░░░░░░   ░░░░░░  ░░░░░░ ░░      ░░░  ░░░░░░░░    ░░  ░░    ░░     ░░░░░░ ░░         ░░░░░░░░\n\nCheatsheet\n----------\n\nRun Helm Tests:\n\e[0;34mhelm test --namespace instance-ns instance\e[0m\n\nGet a list of all base backups:\n\e[0;34mkubectl --namespace instance-ns get backups --selector cnpg.io/cluster=postgresql\e[0m\n\nConnect to the cluster's primary instance:\n\e[0;34mkubectl --namespace instance-ns exec --stdin --tty services/postgresql-rw -- bash\e[0m\n\nConfiguration\n-------------\n\n╭───────────────────┬──────────────────────────────────────────────────────────╮\n│ Configuration     │ Value                                                    │\n┝━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┥\n│ Cluster mode      │ standalone                                               │\n│ Type              │ postgresql                                               │\n│ Image             │ \e[0;34mghcr.io/cloudnative-pg/postgresql:18                    \e[0m │\n│ Instances         │ \e[0;32m3                                                       \e[0m │\n│ Backups           │ \e[0;31mDisabled                                                \e[0m │\n│ Storage           │ 5Gi                                                      │\n│ Storage Class     │ Default                                                  │\n│ PGBouncer         │ Disabled                                                 │\n│ Monitoring        │ \e[0;31mDisabled                                                \e[0m │\n╰───────────────────┴──────────────────────────────────────────────────────────╯\n\n\e[0;31mWarning! Backups not enabled. Recovery will not be possible! Do not use this configuration in production.\n\e[0m\n"
   2: |
     apiVersion: postgresql.cnpg.io/v1
     kind: Cluster
@@ -21,7 +21,7 @@ renders in ha:
         initdb: null
       enablePDB: true
       enableSuperuserAccess: false
-      imageName: ghcr.io/cloudnative-pg/postgresql:17
+      imageName: ghcr.io/cloudnative-pg/postgresql:18
       imagePullPolicy: IfNotPresent
       instances: 3
       logLevel: info
@@ -87,7 +87,7 @@ renders in ha:
         app.kubernetes.io/instance: instance
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: postgresql
-        app.kubernetes.io/version: "17"
+        app.kubernetes.io/version: "18"
         helm.sh/chart: postgresql-0.0.1
       name: networkconfig
     spec:
@@ -101,7 +101,7 @@ renders in ha:
         app.kubernetes.io/instance: instance
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: postgresql
-        app.kubernetes.io/version: "17"
+        app.kubernetes.io/version: "18"
         helm.sh/chart: postgresql-0.0.1
       name: allow-monitoring
     spec:
@@ -121,7 +121,7 @@ renders in ha:
         app.kubernetes.io/instance: instance
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: postgresql
-        app.kubernetes.io/version: "17"
+        app.kubernetes.io/version: "18"
         helm.sh/chart: postgresql-0.0.1
       name: billing
     spec: null
@@ -133,7 +133,7 @@ renders in ha:
         app.kubernetes.io/instance: instance
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: postgresql
-        app.kubernetes.io/version: "17"
+        app.kubernetes.io/version: "18"
         helm.sh/chart: postgresql-0.0.1
       name: credentials
     spec:
@@ -176,7 +176,7 @@ renders in ha:
         app.kubernetes.io/instance: instance
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: postgresql
-        app.kubernetes.io/version: "17"
+        app.kubernetes.io/version: "18"
         helm.sh/chart: postgresql-0.0.1
       name: allow-postgresql-peers
     spec:
@@ -201,7 +201,7 @@ renders in ha:
         app.kubernetes.io/instance: instance
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: postgresql
-        app.kubernetes.io/version: "17"
+        app.kubernetes.io/version: "18"
         helm.sh/chart: postgresql-0.0.1
       name: restart
     spec:
@@ -228,7 +228,7 @@ renders in ha:
               restartPolicy: Never
 renders what it rendered last time:
   1: |
-    raw: "The \e[0;34mpostgresql\e[0m has been installed successfully.\n\n\n   ██████   ██                       ██ ████     ██             ██   ██                  ███████    ████████\n  ██░░░░██ ░██                      ░██░██░██   ░██            ░██  ░░                  ░██░░░░██  ██░░░░░░██\n ██    ░░  ░██  ██████  ██   ██     ░██░██░░██  ░██  ██████   ██████ ██ ██    ██  █████ ░██   ░██ ██      ░░\n░██        ░██ ██░░░░██░██  ░██  ██████░██ ░░██ ░██ ░░░░░░██ ░░░██░ ░██░██   ░██ ██░░░██░███████ ░██\n░██        ░██░██   ░██░██  ░██ ██░░░██░██  ░░██░██  ███████   ░██  ░██░░██ ░██ ░███████░██░░░░  ░██    █████\n░░██    ██ ░██░██   ░██░██  ░██░██  ░██░██   ░░████ ██░░░░██   ░██  ░██ ░░████  ░██░░░░ ░██      ░░██  ░░░░██\n ░░██████  ███░░██████ ░░██████░░██████░██    ░░███░░████████  ░░██ ░██  ░░██   ░░██████░██       ░░████████\n  ░░░░░░  ░░░  ░░░░░░   ░░░░░░  ░░░░░░ ░░      ░░░  ░░░░░░░░    ░░  ░░    ░░     ░░░░░░ ░░         ░░░░░░░░\n\nCheatsheet\n----------\n\nRun Helm Tests:\n\e[0;34mhelm test --namespace instance-ns instance\e[0m\n\nGet a list of all base backups:\n\e[0;34mkubectl --namespace instance-ns get backups --selector cnpg.io/cluster=postgresql\e[0m\n\nConnect to the cluster's primary instance:\n\e[0;34mkubectl --namespace instance-ns exec --stdin --tty services/postgresql-rw -- bash\e[0m\n\nConfiguration\n-------------\n\n╭───────────────────┬──────────────────────────────────────────────────────────╮\n│ Configuration     │ Value                                                    │\n┝━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┥\n│ Cluster mode      │ standalone                                               │\n│ Type              │ postgresql                                               │\n│ Image             │ \e[0;34mghcr.io/cloudnative-pg/postgresql:17                    \e[0m │\n│ Instances         │ \e[0;31m1                                                       \e[0m │\n│ Backups           │ \e[0;31mDisabled                                                \e[0m │\n│ Storage           │ 5Gi                                                      │\n│ Storage Class     │ Default                                                  │\n│ PGBouncer         │ Disabled                                                 │\n│ Monitoring        │ \e[0;31mDisabled                                                \e[0m │\n╰───────────────────┴──────────────────────────────────────────────────────────╯\n\n\e[0;31mWarning! Backups not enabled. Recovery will not be possible! Do not use this configuration in production.\n\e[0m\n\e[0;31mWarning! Instance failure will lead to downtime and/or data loss!\n\e[0m"
+    raw: "The \e[0;34mpostgresql\e[0m has been installed successfully.\n\n\n   ██████   ██                       ██ ████     ██             ██   ██                  ███████    ████████\n  ██░░░░██ ░██                      ░██░██░██   ░██            ░██  ░░                  ░██░░░░██  ██░░░░░░██\n ██    ░░  ░██  ██████  ██   ██     ░██░██░░██  ░██  ██████   ██████ ██ ██    ██  █████ ░██   ░██ ██      ░░\n░██        ░██ ██░░░░██░██  ░██  ██████░██ ░░██ ░██ ░░░░░░██ ░░░██░ ░██░██   ░██ ██░░░██░███████ ░██\n░██        ░██░██   ░██░██  ░██ ██░░░██░██  ░░██░██  ███████   ░██  ░██░░██ ░██ ░███████░██░░░░  ░██    █████\n░░██    ██ ░██░██   ░██░██  ░██░██  ░██░██   ░░████ ██░░░░██   ░██  ░██ ░░████  ░██░░░░ ░██      ░░██  ░░░░██\n ░░██████  ███░░██████ ░░██████░░██████░██    ░░███░░████████  ░░██ ░██  ░░██   ░░██████░██       ░░████████\n  ░░░░░░  ░░░  ░░░░░░   ░░░░░░  ░░░░░░ ░░      ░░░  ░░░░░░░░    ░░  ░░    ░░     ░░░░░░ ░░         ░░░░░░░░\n\nCheatsheet\n----------\n\nRun Helm Tests:\n\e[0;34mhelm test --namespace instance-ns instance\e[0m\n\nGet a list of all base backups:\n\e[0;34mkubectl --namespace instance-ns get backups --selector cnpg.io/cluster=postgresql\e[0m\n\nConnect to the cluster's primary instance:\n\e[0;34mkubectl --namespace instance-ns exec --stdin --tty services/postgresql-rw -- bash\e[0m\n\nConfiguration\n-------------\n\n╭───────────────────┬──────────────────────────────────────────────────────────╮\n│ Configuration     │ Value                                                    │\n┝━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┥\n│ Cluster mode      │ standalone                                               │\n│ Type              │ postgresql                                               │\n│ Image             │ \e[0;34mghcr.io/cloudnative-pg/postgresql:18                    \e[0m │\n│ Instances         │ \e[0;31m1                                                       \e[0m │\n│ Backups           │ \e[0;31mDisabled                                                \e[0m │\n│ Storage           │ 5Gi                                                      │\n│ Storage Class     │ Default                                                  │\n│ PGBouncer         │ Disabled                                                 │\n│ Monitoring        │ \e[0;31mDisabled                                                \e[0m │\n╰───────────────────┴──────────────────────────────────────────────────────────╯\n\n\e[0;31mWarning! Backups not enabled. Recovery will not be possible! Do not use this configuration in production.\n\e[0m\n\e[0;31mWarning! Instance failure will lead to downtime and/or data loss!\n\e[0m"
   2: |
     apiVersion: postgresql.cnpg.io/v1
     kind: Cluster
@@ -249,7 +249,7 @@ renders what it rendered last time:
         initdb: null
       enablePDB: false
       enableSuperuserAccess: false
-      imageName: ghcr.io/cloudnative-pg/postgresql:17
+      imageName: ghcr.io/cloudnative-pg/postgresql:18
       imagePullPolicy: IfNotPresent
       instances: 1
       logLevel: info
@@ -315,7 +315,7 @@ renders what it rendered last time:
         app.kubernetes.io/instance: instance
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: postgresql
-        app.kubernetes.io/version: "17"
+        app.kubernetes.io/version: "18"
         helm.sh/chart: postgresql-0.0.1
       name: networkconfig
     spec:
@@ -329,7 +329,7 @@ renders what it rendered last time:
         app.kubernetes.io/instance: instance
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: postgresql
-        app.kubernetes.io/version: "17"
+        app.kubernetes.io/version: "18"
         helm.sh/chart: postgresql-0.0.1
       name: allow-monitoring
     spec:
@@ -349,7 +349,7 @@ renders what it rendered last time:
         app.kubernetes.io/instance: instance
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: postgresql
-        app.kubernetes.io/version: "17"
+        app.kubernetes.io/version: "18"
         helm.sh/chart: postgresql-0.0.1
       name: billing
     spec: null
@@ -361,7 +361,7 @@ renders what it rendered last time:
         app.kubernetes.io/instance: instance
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: postgresql
-        app.kubernetes.io/version: "17"
+        app.kubernetes.io/version: "18"
         helm.sh/chart: postgresql-0.0.1
       name: credentials
     spec:
@@ -404,7 +404,7 @@ renders what it rendered last time:
         app.kubernetes.io/instance: instance
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: postgresql
-        app.kubernetes.io/version: "17"
+        app.kubernetes.io/version: "18"
         helm.sh/chart: postgresql-0.0.1
       name: allow-postgresql-peers
     spec:
@@ -429,7 +429,7 @@ renders what it rendered last time:
         app.kubernetes.io/instance: instance
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: postgresql
-        app.kubernetes.io/version: "17"
+        app.kubernetes.io/version: "18"
         helm.sh/chart: postgresql-0.0.1
       name: restart
     spec:
