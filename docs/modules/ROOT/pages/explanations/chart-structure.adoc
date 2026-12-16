@@ -6,7 +6,7 @@ The credential config, the network policy between the instances and the rituals 
 
 The PostgreSQL cluster itself comes from `vshnpostgresql`.
 What the claim may set is mapped onto it in `values.yaml` with `cel:` expressions; everything else about the subchart is the reagent's decision and is not in the API.
-Superuser access is off.
+Superuser access is on, and the credentials Secret hands out the superuser.
 
 The reagent requires the `cnpg` DependencyGroup.
 The CloudNativePG operator provides and manages it: its chart bundles the CRDs, so one claim does both.

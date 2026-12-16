@@ -37,7 +37,7 @@ volumes:
 To try it, run `psql "$POSTGRESQL_URL"` in such a container, for example one with the `postgres:18-alpine` image.
 
 The keys are listed in xref:references/credentials.adoc[Credentials].
-The user owns its database and can create tables, schemas and other objects in it; there is no superuser access.
+The user is the PostgreSQL superuser `postgres`.
 
 Only the claim's namespace may connect.
 Allow more with `network.allowedNamespaces`, or the whole cluster with `network.allowAllNamespaces`.

@@ -1,7 +1,7 @@
 # A client in the claim namespace, given nothing but the credentials secret
 # custos wrote there. It has to reach across into the instance namespace, past
 # the network policies sigillum wrote, verify the server against the cluster CA
-# and authenticate as the app owner.
+# and authenticate as the superuser.
 apiVersion: batch/v1
 kind: Job
 metadata:

@@ -2,4 +2,4 @@
 
 == 0.0.1
 
-* First release: PostgreSQL 15 to 18 on CloudNativePG, one to three instances, TLS and credentials, built on azoth.
+* First release: PostgreSQL 15 to 19 on CloudNativePG, one to three instances, TLS and credentials, built on azoth.

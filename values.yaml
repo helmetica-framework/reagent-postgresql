@@ -84,7 +84,7 @@ service:
   # The PostgreSQL major version. Changing it on a running instance is a major upgrade.
   '#majorVersion':
     type: string
-    enum: ["15", "16", "17", "18"]
+    enum: ["15", "16", "17", "18", "19"]
   majorVersion: "18"
 
   # The size of each instance's volume.
@@ -101,10 +101,12 @@ vshnpostgresql:
   version:
     postgresql: "cel: values.service.majorVersion"
   cluster:
+    # CloudNativePG publishes 19 only under its standard image tags, not as a bare major.
+    imageName: "cel: 'ghcr.io/cloudnative-pg/postgresql:' + values.service.majorVersion + '-standard-trixie'"
     instances: "cel: values.service.instances"
     storage:
       size: "cel: values.service.storage.size"
     # A single instance with a PDB blocks every node drain.
     enablePDB: "cel: values.service.instances > 1"
-    # The service user gets the app owner, not the superuser.
-    enableSuperuserAccess: false
+    # The service user gets the superuser, see templates/credentials.yaml.
+    enableSuperuserAccess: true

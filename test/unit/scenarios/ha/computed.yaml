@@ -5,6 +5,7 @@
 vshnpostgresql:
   cluster:
     enablePDB: true
+    imageName: ghcr.io/cloudnative-pg/postgresql:18-standard-trixie
     instances: 3
     storage:
       size: 5Gi
