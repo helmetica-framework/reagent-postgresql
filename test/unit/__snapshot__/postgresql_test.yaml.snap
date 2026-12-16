@@ -94,6 +94,20 @@ renders in ha:
       allowAllNamespaces: false
       allowedNamespaces: []
   5: |
+    apiVersion: adept.helmetica.io/v1
+    kind: Maintenance
+    metadata:
+      labels:
+        app.kubernetes.io/instance: instance
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: postgresql
+        app.kubernetes.io/version: "18"
+        helm.sh/chart: postgresql-0.0.1
+      name: default
+    spec:
+      suspend: false
+      window: ""
+  6: |
     apiVersion: networking.k8s.io/v1
     kind: NetworkPolicy
     metadata:
@@ -113,7 +127,7 @@ renders in ha:
       podSelector: {}
       policyTypes:
         - Ingress
-  6: |
+  7: |
     apiVersion: libra.helmetica.io/v1
     kind: BillingData
     metadata:
@@ -125,7 +139,7 @@ renders in ha:
         helm.sh/chart: postgresql-0.0.1
       name: billing
     spec: null
-  7: |
+  8: |
     apiVersion: custos.helmetica.io/v1
     kind: CredentialConfig
     metadata:
@@ -168,7 +182,7 @@ renders in ha:
             kind: Secret
             name: postgresql-ca
             source: objectRef
-  8: |
+  9: |
     apiVersion: networking.k8s.io/v1
     kind: NetworkPolicy
     metadata:
@@ -193,7 +207,7 @@ renders in ha:
           cnpg.io/cluster: postgresql
       policyTypes:
         - Ingress
-  9: |
+  10: |
     apiVersion: adept.helmetica.io/v1
     kind: Definition
     metadata:
@@ -322,6 +336,20 @@ renders what it rendered last time:
       allowAllNamespaces: false
       allowedNamespaces: []
   5: |
+    apiVersion: adept.helmetica.io/v1
+    kind: Maintenance
+    metadata:
+      labels:
+        app.kubernetes.io/instance: instance
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: postgresql
+        app.kubernetes.io/version: "18"
+        helm.sh/chart: postgresql-0.0.1
+      name: default
+    spec:
+      suspend: false
+      window: ""
+  6: |
     apiVersion: networking.k8s.io/v1
     kind: NetworkPolicy
     metadata:
@@ -341,7 +369,7 @@ renders what it rendered last time:
       podSelector: {}
       policyTypes:
         - Ingress
-  6: |
+  7: |
     apiVersion: libra.helmetica.io/v1
     kind: BillingData
     metadata:
@@ -353,7 +381,7 @@ renders what it rendered last time:
         helm.sh/chart: postgresql-0.0.1
       name: billing
     spec: null
-  7: |
+  8: |
     apiVersion: custos.helmetica.io/v1
     kind: CredentialConfig
     metadata:
@@ -396,7 +424,7 @@ renders what it rendered last time:
             kind: Secret
             name: postgresql-ca
             source: objectRef
-  8: |
+  9: |
     apiVersion: networking.k8s.io/v1
     kind: NetworkPolicy
     metadata:
@@ -421,7 +449,7 @@ renders what it rendered last time:
           cnpg.io/cluster: postgresql
       policyTypes:
         - Ingress
-  9: |
+  10: |
     apiVersion: adept.helmetica.io/v1
     kind: Definition
     metadata:

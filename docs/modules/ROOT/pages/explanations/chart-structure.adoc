@@ -1,7 +1,7 @@
 = Chart structure
 
 The network config and the network policy for monitoring come from xref:azoth::index.adoc[azoth], the framework's library chart, through the single include in `templates/azoth.yaml`.
-Its maintenance window and backup policy are switched off in `values.yaml` until they are part of the service.
+Its backup policy is switched off in `values.yaml` until backups are part of the service.
 The credential config, the network policy between the instances and the rituals are this chart's own, in `templates/`.
 
 The PostgreSQL cluster itself comes from `vshnpostgresql`.
