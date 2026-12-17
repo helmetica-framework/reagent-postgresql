@@ -1,0 +1,26 @@
+{{- /*
+  The instance namespace only admits the claim namespace, monitoring and the operator.
+  Replicas stream from the primary on 5432 and the instance managers talk on 8000, so
+  the cluster's own pods have to reach each other.
+*/}}
+{{- $cluster := .Values.vshnpostgresql.fullnameOverride }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-{{ $cluster }}-peers
+  labels:
+    {{- include "azoth.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: {{ $cluster }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: {{ $cluster }}
+      ports:
+        - port: 5432
+        - port: 8000

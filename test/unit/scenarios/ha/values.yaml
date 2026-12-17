@@ -1,0 +1,3 @@
+# Three instances: a primary, two replicas and a PodDisruptionBudget.
+service:
+  instances: 3

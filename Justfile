@@ -140,7 +140,7 @@ push: _guard-unlinked build
 [arg('verbose',short="v", value="true", help='Make chainsaw output verbose information')]
 [arg('tests', help='Choose which tests should be run, by default the whole suite is executed')]
 [doc('Run the chainsaw test suite, use "just --usage touchstone" for more information"')]
-touchstone pause="false" verbose="false" *tests:
+touchstone pause="false" verbose="false" *tests: _setup_upstream_crds
     #!/usr/bin/env bash
     set -euo pipefail
     test -n "{{ HELMETICA_NAMESPACE }}" \
@@ -157,6 +157,32 @@ touchstone pause="false" verbose="false" *tests:
         --set-string helmeticaNamespace={{ HELMETICA_NAMESPACE }} \
         {{ if verbose == 'true' { "" } else { "--quiet" } }} \
         {{ if pause == 'true' { "--pause-on-failure" } else { "" } }}
+
+# Install the CloudNativePG operator through helmetica, once per cluster. Its chart ships
+# the CRDs, so one claim both provides and manages the cnpg DependencyGroup; this reagent
+# requires it. rbac.create is off: the harness grants the operator what the group lists.
+_setup_upstream_crds:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    test -n "{{ HELMETICA_NAMESPACE }}" \
+        || { echo "chrysopoeia-controller-manager not found; is chrysopoeia installed?" >&2; exit 1; }
+    ns="{{ HELMETICA_NAMESPACE }}"
+    kubectl -n "$ns" apply -f upstream/cnpg/10-operator-definition.yaml
+    kubectl -n "$ns" wait --for condition=Ready claimdefinition/v0.cnpg-operator --timeout 120s
+    kubectl -n "$ns" apply -f upstream/cnpg/20-operator.yaml
+    kubectl -n "$ns" wait --for=jsonpath='{.status.instanceNamespace}' cnpgoperator/cnpg-operator --timeout 120s
+    kubectl -n "$(kubectl -n "$ns" get cnpgoperator/cnpg-operator -o jsonpath='{.status.instanceNamespace}')" \
+        apply -f upstream/cnpg/30-allow-webhooks.yaml
+    kubectl -n "$ns" wait --for=jsonpath='{.status.releaseStatus}'=Ready cnpgoperator/cnpg-operator --timeout 300s
+
+# Remove what _setup_upstream_crds installed. Every PostgreSQL instance has to be gone first.
+_remove_upstream_crds:
+    #!/usr/bin/env bash
+    read -r -p "Do you want to remove the CloudNativePG operator? [y/N] " answer
+    [[ "$answer" =~ ^[Yy]$ ]] || exit 0
+    # The operator first, so its namespace and webhook policy go with it.
+    kubectl -n {{ HELMETICA_NAMESPACE }} delete -f upstream/cnpg/20-operator.yaml --ignore-not-found
+    kubectl -n {{ HELMETICA_NAMESPACE }} delete -f upstream/cnpg/10-operator-definition.yaml --ignore-not-found
 
 # Push main, tag the current commit and push the tag to trigger the release
 release: _guard-unlinked
@@ -181,7 +207,7 @@ mix namespace="default":
 # Install the reagent via helmetica into a running athanor cluster (just ignite).
 # An id, when given, is folded into the API group and the source names, so a
 # touchstone can run multiple tests in parallel without clashing.
-infuse namespace="default" id="": build
+infuse namespace="default" id="": _setup_upstream_crds build
     #!/usr/bin/env bash
     set -euo pipefail
     test -n "{{ HELMETICA_NAMESPACE }}" \
@@ -189,7 +215,7 @@ infuse namespace="default" id="": build
 
     suffix=""
     if [ -n "{{ id }}" ]; then suffix="-{{ id }}"; fi
-    group="v{{ major }}$suffix.{{ chart }}"
+    group="v{{ major }}$suffix.vshn{{ chart }}"
 
     # best effort pluralization
     lower='{{ lowercase(chart) }}'
@@ -242,6 +268,9 @@ infuse namespace="default" id="": build
       crdNames:
         kind: {{ capitalize(lowercase(chart)) }}
         plural: $plural
+      requires:
+      - dependencyGroup:
+          name: cnpg
       reference:
         apiVersion: source.toolkit.fluxcd.io/v1
         kind: OCIRepository
@@ -293,7 +322,7 @@ strain namespace="default":
     helm uninstall $(basename $(pwd)) -n {{ namespace }}
 
 # Uninstall what infuse installed, including the generated CRD
-decant namespace="default" id="":
+decant namespace="default" id="": && _remove_upstream_crds
     #!/usr/bin/env bash
     set -euo pipefail
     test -n "{{ HELMETICA_NAMESPACE }}" \
@@ -301,7 +330,7 @@ decant namespace="default" id="":
 
     suffix=""
     if [ -n "{{ id }}" ]; then suffix="-{{ id }}"; fi
-    group="v{{ major }}$suffix.{{ chart }}"
+    group="v{{ major }}$suffix.vshn{{ chart }}"
     crd=$(kubectl get crd -o jsonpath="{.items[?(@.spec.group=='$group.helmetica-bundles.io')].metadata.name}")
 
     # The instance goes first: chrysopoeia uninstalls the release behind it.

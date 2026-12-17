@@ -1,0 +1,48 @@
+# A client in the claim namespace, given nothing but the credentials secret
+# custos wrote there. It has to reach across into the instance namespace, past
+# the network policies sigillum wrote, verify the server against the cluster CA
+# and authenticate as the superuser.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: postgresql-client
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      volumes:
+        - name: ca
+          secret:
+            secretName: ($secret)
+            items:
+              - key: ca.crt
+                path: ca.crt
+      containers:
+        - name: client
+          image: postgres:18-alpine
+          envFrom:
+            - secretRef:
+                name: ($secret)
+          env:
+            - name: PGSSLROOTCERT
+              value: /etc/ssl/postgresql/ca.crt
+          volumeMounts:
+            - name: ca
+              mountPath: /etc/ssl/postgresql
+          command:
+            - sh
+            - -ec
+            - |
+              # The URL alone carries everything, sslmode=verify-full included.
+              psql "$POSTGRESQL_URL" -v ON_ERROR_STOP=1 \
+                -c "CREATE TABLE touchstone (id int)" \
+                -c "INSERT INTO touchstone VALUES (1)" \
+                -c "SELECT * FROM touchstone"
+
+              # A wrong password is refused.
+              refused=$(PGPASSWORD=wrong psql "host=$POSTGRESQL_HOST port=$POSTGRESQL_PORT \
+                user=$POSTGRESQL_USER dbname=$POSTGRESQL_DB sslmode=verify-full" \
+                -c "SELECT 1" 2>&1 || true)
+              echo "wrong password: $refused"
+              echo "$refused" | grep -q 'password authentication failed'

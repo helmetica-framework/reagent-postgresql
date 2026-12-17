@@ -1,0 +1,17 @@
+# Chrysopoeia denies all ingress into a namespace that manages a group, the API
+# server's calls to the operator's webhooks included. Let those through until the
+# framework knows about operator webhooks. Applied into the operator's instance
+# namespace, which is only known once the claim is running.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-webhooks
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: cloudnative-pg
+  policyTypes:
+  - Ingress
+  ingress:
+  - ports:
+    - port: 9443

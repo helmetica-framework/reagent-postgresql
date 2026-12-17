@@ -1,8 +1,23 @@
-= Ferment
+= PostgreSQL
 
-A small bit of transformed matter added to a base mass to convert the whole, like leaven in dough.
-The Philosopher's Stone was often called "ferment" for this reason.
+[CAUTION]
+.Under development
+====
+This service is still under development and not available yet.
+What these pages describe can change before it is released.
+Don't use it for production workloads.
+====
 
-Ferment is the starter chart the xref:transmuter::index.adoc[transmuter] creates every reagent from.
-Everything in it ends up in each new reagent, so these pages describe what a fresh reagent contains and how its tests work.
-The terms are explained in xref:ROOT::concepts.adoc[Concepts].
+A PostgreSQL service, built on the https://github.com/vshn/appcat-charts/tree/main/charts/vshnpostgresql[vshnpostgresql] chart as its prima materia, which runs PostgreSQL with the https://cloudnative-pg.io[CloudNativePG] operator.
+
+Ordering one provisions one to three PostgreSQL instances: a primary and streaming replicas that take over when it fails.
+It comes with TLS, network policies and credentials, provided to you in your namespace.
+
+Not part of it yet: backups and restore, plans, and monitoring and alerting.
+
+== Order one
+
+include::partial$order-example.adoc[opts=optional]
+
+Every value you can set is listed under xref:references/parameters.adoc[Parameters].
+Start with xref:tutorials/first-instance.adoc[Your first instance].

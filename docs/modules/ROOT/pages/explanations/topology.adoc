@@ -1,0 +1,10 @@
+= Topology
+
+*One instance* is a single PostgreSQL that serves reads and writes.
+
+*Two or three instances* are a primary and streaming replicas.
+When the primary fails, CloudNativePG promotes a replica.
+`POSTGRESQL_HOST` is the read-write service, which follows the primary, so clients reconnect to the new one without a change of credentials.
+A PodDisruptionBudget keeps an instance running while nodes are drained.
+
+The instances reach each other on ports 5432 and 8000 through a network policy of their own; everything else in the instance namespace only lets in the claim's namespace, monitoring and the operator.

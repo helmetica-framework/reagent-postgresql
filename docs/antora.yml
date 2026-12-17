@@ -1,5 +1,5 @@
-name: ferment
-title: Ferment
+name: reagent-postgresql
+title: PostgreSQL
 version: ~
 start_page: ROOT:index.adoc
 nav:

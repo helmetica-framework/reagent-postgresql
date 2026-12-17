@@ -1,45 +1,10 @@
-# How this service is backed up. The backup controller reads these off the instance; the
-# framework itself knows nothing about backups.
+# How this service is backed up. CloudNativePG writes its own backups to object storage,
+# so this will be BucketOnly once backups are wired up. Off until then, and not settable
+# on a claim.
+'#backup':
+  export: false
 backup:
-  # Whether the service is backed up at all.
-  enabled: true
-
-  # Who takes the backups.
-  #   Schedule   - the backup controller provisions a bucket and drives k8up over the
-  #                service's volumes.
-  #   BucketOnly - it provisions the bucket and stops there, for a service whose own
-  #                operator writes backups to object storage (CloudNativePG, MariaDB).
-  '#mode':
-    type: string
-    enum: [Schedule, BucketOnly]
-  mode: Schedule
-
-  # When each job runs, as a cron expression or a k8up shortcut like `@daily-random`.
-  # Only used with mode Schedule.
-  #
-  # An empty backup gets a nightly time between 22:00 and 06:00, generated from the name
-  # of the instance so that it stays put across upgrades and no two instances start in the
-  # same minute. Empty prune and check take the backup controller's default, which runs
-  # them weekly.
-  schedule:
-    backup: ""
-    prune: ""
-    check: ""
-
-  # The COSI classes the bucket is provisioned from. Empty takes the backup controller's
-  # default, which is how a cluster keeps all its backups in one place.
-  bucketClassName: ""
-  bucketAccessClassName: ""
-
-  # How many backups survive a prune. All zero takes the backup controller's default
-  # retention. Only used with mode Schedule.
-  retention:
-    keepLast: 0
-    keepHourly: 0
-    keepDaily: 0
-    keepWeekly: 0
-    keepMonthly: 0
-    keepYearly: 0
+  enabled: false
 
 # Collect billing relevant values from the claim.
 '#billing':
@@ -108,5 +73,40 @@ credentials:
   # Prefix of the Secret name holding the connection details. Defaults to the claim name.
   prefix: ""
 
-# The service's values go here
-service: {}
+service:
+  # How many PostgreSQL instances run. One is the primary, the others are streaming
+  # replicas CloudNativePG fails over to.
+  '#instances':
+    type: integer
+    enum: [1, 2, 3]
+  instances: 1
+
+  # The PostgreSQL major version. Changing it on a running instance is a major upgrade.
+  '#majorVersion':
+    type: string
+    enum: ["15", "16", "17", "18", "19"]
+  majorVersion: "18"
+
+  # The size of each instance's volume.
+  storage:
+    size: 5Gi
+
+# The prima materia's values. Not settable on a claim, the service values above feed it.
+'#vshnpostgresql':
+  export: false
+vshnpostgresql:
+  # The Cluster, and with it every Service and Secret CloudNativePG derives from its name:
+  # postgresql-rw, postgresql-app, postgresql-ca.
+  fullnameOverride: postgresql
+  version:
+    postgresql: "cel: values.service.majorVersion"
+  cluster:
+    # CloudNativePG publishes 19 only under its standard image tags, not as a bare major.
+    imageName: "cel: 'ghcr.io/cloudnative-pg/postgresql:' + values.service.majorVersion + '-standard-trixie'"
+    instances: "cel: values.service.instances"
+    storage:
+      size: "cel: values.service.storage.size"
+    # A single instance with a PDB blocks every node drain.
+    enablePDB: "cel: values.service.instances > 1"
+    # The service user gets the superuser, see templates/credentials.yaml.
+    enableSuperuserAccess: true

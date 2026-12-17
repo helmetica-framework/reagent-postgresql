@@ -1,0 +1,94 @@
+suite: postgresql reagent
+release:
+  name: instance
+  namespace: instance-ns
+tests:
+  # A snapshot pins every field of every rendered resource, so a change nobody
+  # meant to make shows up as a diff. Read the diff, then take it with
+  # `just gen-golden-all` once it is the change you wanted.
+  #
+  # Each scenario reads its own values first and the values its cel: expressions
+  # compute second, the same order the cluster resolves them in. `just values`
+  # writes the computed half; `just test` fails when it has drifted.
+  - it: renders what it rendered last time
+    values:
+      - ./scenarios/default/values.yaml
+      - ./scenarios/default/computed.yaml
+    asserts:
+      - matchSnapshot: {}
+
+  - it: renders in ha
+    values:
+      - ./scenarios/ha/values.yaml
+      - ./scenarios/ha/computed.yaml
+    asserts:
+      - matchSnapshot: {}
+
+  # The pieces the connection secret is built from: the cluster's name feeds the
+  # Secret and Service names custos reads.
+  - it: runs one PostgreSQL 18 instance with superuser access
+    values:
+      - ./scenarios/default/values.yaml
+      - ./scenarios/default/computed.yaml
+    template: charts/vshnpostgresql/templates/cluster.yaml
+    asserts:
+      - equal:
+          path: metadata.name
+          value: postgresql
+      - equal:
+          path: spec.instances
+          value: 1
+      - equal:
+          path: spec.imageName
+          value: ghcr.io/cloudnative-pg/postgresql:18-standard-trixie
+      - equal:
+          path: spec.enableSuperuserAccess
+          value: true
+      - equal:
+          path: spec.enablePDB
+          value: false
+
+  - it: hands out the superuser's credentials and the cluster CA
+    values:
+      - ./scenarios/default/values.yaml
+      - ./scenarios/default/computed.yaml
+    template: templates/credentials.yaml
+    asserts:
+      - equal:
+          path: spec.credentials.valueMapping.POSTGRESQL_HOST.value
+          value: postgresql-rw.{{.InstanceNamespace}}.svc.cluster.local
+      - equal:
+          path: spec.credentials.valueMapping.POSTGRESQL_PASSWORD.name
+          value: postgresql-superuser
+      - equal:
+          path: spec.credentials.valueMapping["ca.crt"].name
+          value: postgresql-ca
+
+  - it: spreads three instances behind a PodDisruptionBudget
+    values:
+      - ./scenarios/ha/values.yaml
+      - ./scenarios/ha/computed.yaml
+    template: charts/vshnpostgresql/templates/cluster.yaml
+    asserts:
+      - equal:
+          path: spec.instances
+          value: 3
+      - equal:
+          path: spec.enablePDB
+          value: true
+
+  # Without it replicas cannot reach the primary and never join.
+  - it: lets the cluster's pods reach each other
+    values:
+      - ./scenarios/default/values.yaml
+      - ./scenarios/default/computed.yaml
+    template: templates/networkpolicy.yaml
+    asserts:
+      - equal:
+          path: spec.podSelector.matchLabels
+          value:
+            cnpg.io/cluster: postgresql
+      - equal:
+          path: spec.ingress[0].from[0].podSelector.matchLabels
+          value:
+            cnpg.io/cluster: postgresql

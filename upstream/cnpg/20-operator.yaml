@@ -1,0 +1,20 @@
+# The operator itself. Applied into the helmetica namespace once its
+# ClaimDefinition is Ready.
+apiVersion: v0.cnpg-operator.helmetica-bundles.io/bundle
+kind: CNPGOperator
+metadata:
+  name: cnpg-operator
+spec:
+  approval:
+    strategy: Automatic
+  provides:
+  - dependencyGroup:
+      name: cnpg
+  manages:
+  - dependencyGroup:
+      name: cnpg
+  ociUrl: oci://ghcr.io/cloudnative-pg/charts/cloudnative-pg
+  values:
+    rbac:
+      create: false
+  version: 0.30.0

@@ -1,0 +1,484 @@
+renders in ha:
+  1: |
+    raw: "The \e[0;34mpostgresql\e[0m has been installed successfully.\n\n\n   ██████   ██                       ██ ████     ██             ██   ██                  ███████    ████████\n  ██░░░░██ ░██                      ░██░██░██   ░██            ░██  ░░                  ░██░░░░██  ██░░░░░░██\n ██    ░░  ░██  ██████  ██   ██     ░██░██░░██  ░██  ██████   ██████ ██ ██    ██  █████ ░██   ░██ ██      ░░\n░██        ░██ ██░░░░██░██  ░██  ██████░██ ░░██ ░██ ░░░░░░██ ░░░██░ ░██░██   ░██ ██░░░██░███████ ░██\n░██        ░██░██   ░██░██  ░██ ██░░░██░██  ░░██░██  ███████   ░██  ░██░░██ ░██ ░███████░██░░░░  ░██    █████\n░░██    ██ ░██░██   ░██░██  ░██░██  ░██░██   ░░████ ██░░░░██   ░██  ░██ ░░████  ░██░░░░ ░██      ░░██  ░░░░██\n ░░██████  ███░░██████ ░░██████░░██████░██    ░░███░░████████  ░░██ ░██  ░░██   ░░██████░██       ░░████████\n  ░░░░░░  ░░░  ░░░░░░   ░░░░░░  ░░░░░░ ░░      ░░░  ░░░░░░░░    ░░  ░░    ░░     ░░░░░░ ░░         ░░░░░░░░\n\nCheatsheet\n----------\n\nRun Helm Tests:\n\e[0;34mhelm test --namespace instance-ns instance\e[0m\n\nGet a list of all base backups:\n\e[0;34mkubectl --namespace instance-ns get backups --selector cnpg.io/cluster=postgresql\e[0m\n\nConnect to the cluster's primary instance:\n\e[0;34mkubectl --namespace instance-ns exec --stdin --tty services/postgresql-rw -- bash\e[0m\n\nConfiguration\n-------------\n\n╭───────────────────┬──────────────────────────────────────────────────────────╮\n│ Configuration     │ Value                                                    │\n┝━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┥\n│ Cluster mode      │ standalone                                               │\n│ Type              │ postgresql                                               │\n│ Image             │ \e[0;34mghcr.io/cloudnative-pg/postgresql:18-standard-trixie    \e[0m │\n│ Instances         │ \e[0;32m3                                                       \e[0m │\n│ Backups           │ \e[0;31mDisabled                                                \e[0m │\n│ Storage           │ 5Gi                                                      │\n│ Storage Class     │ Default                                                  │\n│ PGBouncer         │ Disabled                                                 │\n│ Monitoring        │ \e[0;31mDisabled                                                \e[0m │\n╰───────────────────┴──────────────────────────────────────────────────────────╯\n\n\e[0;31mWarning! Backups not enabled. Recovery will not be possible! Do not use this configuration in production.\n\e[0m\n"
+  2: |
+    apiVersion: postgresql.cnpg.io/v1
+    kind: Cluster
+    metadata:
+      labels:
+        app.kubernetes.io/instance: instance
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: vshnpostgresql
+        app.kubernetes.io/part-of: cloudnative-pg
+        app.kubernetes.io/version: 0.8.2
+        helm.sh/chart: vshnpostgresql-0.8.2
+      name: postgresql
+      namespace: instance-ns
+    spec:
+      affinity:
+        topologyKey: topology.kubernetes.io/zone
+      bootstrap:
+        initdb: null
+      enablePDB: true
+      enableSuperuserAccess: true
+      imageName: ghcr.io/cloudnative-pg/postgresql:18-standard-trixie
+      imagePullPolicy: IfNotPresent
+      instances: 3
+      logLevel: info
+      monitoring:
+        disableDefaultQueries: false
+        enablePodMonitor: false
+      postgresGID: 26
+      postgresUID: 26
+      postgresql: null
+      primaryUpdateMethod: switchover
+      primaryUpdateStrategy: unsupervised
+      storage:
+        size: 5Gi
+  3: |
+    apiVersion: batch/v1
+    kind: Job
+    metadata:
+      annotations:
+        helm.sh/hook: test
+        helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+      labels:
+        app.kubernetes.io/component: database-ping-test
+      name: postgresql-ping-test
+      namespace: instance-ns
+    spec:
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/component: database-ping-test
+          name: postgresql-ping-test
+        spec:
+          containers:
+            - args:
+                - -c
+                - apk add postgresql-client && psql "postgresql://$PGUSER:$PGPASS@postgresql-rw.instance-ns.svc.cluster.local:5432/${PGDBNAME:-$PGUSER}" -c 'SELECT 1'
+              command:
+                - sh
+              env:
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef:
+                      key: username
+                      name: postgresql-app
+                - name: PGPASS
+                  valueFrom:
+                    secretKeyRef:
+                      key: password
+                      name: postgresql-app
+                - name: PGDBNAME
+                  valueFrom:
+                    secretKeyRef:
+                      key: dbname
+                      name: postgresql-app
+                      optional: true
+              image: alpine:3.17
+              name: alpine
+          restartPolicy: Never
+  4: |
+    apiVersion: sigillum.helmetica.io/v1
+    kind: NetworkConfig
+    metadata:
+      labels:
+        app.kubernetes.io/instance: instance
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: postgresql
+        app.kubernetes.io/version: "18"
+        helm.sh/chart: postgresql-0.0.1
+      name: networkconfig
+    spec:
+      allowAllNamespaces: false
+      allowedNamespaces: []
+  5: |
+    apiVersion: adept.helmetica.io/v1
+    kind: Maintenance
+    metadata:
+      labels:
+        app.kubernetes.io/instance: instance
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: postgresql
+        app.kubernetes.io/version: "18"
+        helm.sh/chart: postgresql-0.0.1
+      name: default
+    spec:
+      suspend: false
+      window: ""
+  6: |
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      labels:
+        app.kubernetes.io/instance: instance
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: postgresql
+        app.kubernetes.io/version: "18"
+        helm.sh/chart: postgresql-0.0.1
+      name: allow-monitoring
+    spec:
+      ingress:
+        - from:
+            - namespaceSelector:
+                matchLabels:
+                  helmetica.io/monitoring: system
+      podSelector: {}
+      policyTypes:
+        - Ingress
+  7: |
+    apiVersion: libra.helmetica.io/v1
+    kind: BillingData
+    metadata:
+      labels:
+        app.kubernetes.io/instance: instance
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: postgresql
+        app.kubernetes.io/version: "18"
+        helm.sh/chart: postgresql-0.0.1
+      name: billing
+    spec: null
+  8: |
+    apiVersion: custos.helmetica.io/v1
+    kind: CredentialConfig
+    metadata:
+      labels:
+        app.kubernetes.io/instance: instance
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: postgresql
+        app.kubernetes.io/version: "18"
+        helm.sh/chart: postgresql-0.0.1
+      name: credentials
+    spec:
+      credentials:
+        valueMapping:
+          POSTGRESQL_DB:
+            key: dbname
+            kind: Secret
+            name: postgresql-app
+            source: objectRef
+          POSTGRESQL_HOST:
+            source: template
+            value: postgresql-rw.{{.InstanceNamespace}}.svc.cluster.local
+          POSTGRESQL_PASSWORD:
+            key: password
+            kind: Secret
+            name: postgresql-superuser
+            source: objectRef
+          POSTGRESQL_PORT:
+            source: const
+            value: "5432"
+          POSTGRESQL_URL:
+            source: template
+            value: postgres://{{.POSTGRESQL_USER}}:{{.POSTGRESQL_PASSWORD | urlquery}}@{{.POSTGRESQL_HOST}}:{{.POSTGRESQL_PORT}}/{{.POSTGRESQL_DB}}?sslmode=verify-full
+          POSTGRESQL_USER:
+            key: username
+            kind: Secret
+            name: postgresql-superuser
+            source: objectRef
+          ca.crt:
+            key: ca.crt
+            kind: Secret
+            name: postgresql-ca
+            source: objectRef
+  9: |
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      labels:
+        app.kubernetes.io/instance: instance
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: postgresql
+        app.kubernetes.io/version: "18"
+        helm.sh/chart: postgresql-0.0.1
+      name: allow-postgresql-peers
+    spec:
+      ingress:
+        - from:
+            - podSelector:
+                matchLabels:
+                  cnpg.io/cluster: postgresql
+          ports:
+            - port: 5432
+            - port: 8000
+      podSelector:
+        matchLabels:
+          cnpg.io/cluster: postgresql
+      policyTypes:
+        - Ingress
+  10: |
+    apiVersion: adept.helmetica.io/v1
+    kind: Definition
+    metadata:
+      labels:
+        app.kubernetes.io/instance: instance
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: postgresql
+        app.kubernetes.io/version: "18"
+        helm.sh/chart: postgresql-0.0.1
+      name: restart
+    spec:
+      description: Restart the PostgreSQL instances, one after the other
+      jobTemplate:
+        spec:
+          template:
+            spec:
+              containers:
+                - args:
+                    - annotate
+                    - cluster.postgresql.cnpg.io/postgresql
+                    - kubectl.kubernetes.io/restartedAt=$(POD_NAME)
+                    - --overwrite
+                  command:
+                    - kubectl
+                  env:
+                    - name: POD_NAME
+                      valueFrom:
+                        fieldRef:
+                          fieldPath: metadata.name
+                  image: registry.k8s.io/kubectl:v1.34.1
+                  name: restart
+              restartPolicy: Never
+renders what it rendered last time:
+  1: |
+    raw: "The \e[0;34mpostgresql\e[0m has been installed successfully.\n\n\n   ██████   ██                       ██ ████     ██             ██   ██                  ███████    ████████\n  ██░░░░██ ░██                      ░██░██░██   ░██            ░██  ░░                  ░██░░░░██  ██░░░░░░██\n ██    ░░  ░██  ██████  ██   ██     ░██░██░░██  ░██  ██████   ██████ ██ ██    ██  █████ ░██   ░██ ██      ░░\n░██        ░██ ██░░░░██░██  ░██  ██████░██ ░░██ ░██ ░░░░░░██ ░░░██░ ░██░██   ░██ ██░░░██░███████ ░██\n░██        ░██░██   ░██░██  ░██ ██░░░██░██  ░░██░██  ███████   ░██  ░██░░██ ░██ ░███████░██░░░░  ░██    █████\n░░██    ██ ░██░██   ░██░██  ░██░██  ░██░██   ░░████ ██░░░░██   ░██  ░██ ░░████  ░██░░░░ ░██      ░░██  ░░░░██\n ░░██████  ███░░██████ ░░██████░░██████░██    ░░███░░████████  ░░██ ░██  ░░██   ░░██████░██       ░░████████\n  ░░░░░░  ░░░  ░░░░░░   ░░░░░░  ░░░░░░ ░░      ░░░  ░░░░░░░░    ░░  ░░    ░░     ░░░░░░ ░░         ░░░░░░░░\n\nCheatsheet\n----------\n\nRun Helm Tests:\n\e[0;34mhelm test --namespace instance-ns instance\e[0m\n\nGet a list of all base backups:\n\e[0;34mkubectl --namespace instance-ns get backups --selector cnpg.io/cluster=postgresql\e[0m\n\nConnect to the cluster's primary instance:\n\e[0;34mkubectl --namespace instance-ns exec --stdin --tty services/postgresql-rw -- bash\e[0m\n\nConfiguration\n-------------\n\n╭───────────────────┬──────────────────────────────────────────────────────────╮\n│ Configuration     │ Value                                                    │\n┝━━━━━━━━━━━━━━━━━━━┿━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┥\n│ Cluster mode      │ standalone                                               │\n│ Type              │ postgresql                                               │\n│ Image             │ \e[0;34mghcr.io/cloudnative-pg/postgresql:18-standard-trixie    \e[0m │\n│ Instances         │ \e[0;31m1                                                       \e[0m │\n│ Backups           │ \e[0;31mDisabled                                                \e[0m │\n│ Storage           │ 5Gi                                                      │\n│ Storage Class     │ Default                                                  │\n│ PGBouncer         │ Disabled                                                 │\n│ Monitoring        │ \e[0;31mDisabled                                                \e[0m │\n╰───────────────────┴──────────────────────────────────────────────────────────╯\n\n\e[0;31mWarning! Backups not enabled. Recovery will not be possible! Do not use this configuration in production.\n\e[0m\n\e[0;31mWarning! Instance failure will lead to downtime and/or data loss!\n\e[0m"
+  2: |
+    apiVersion: postgresql.cnpg.io/v1
+    kind: Cluster
+    metadata:
+      labels:
+        app.kubernetes.io/instance: instance
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: vshnpostgresql
+        app.kubernetes.io/part-of: cloudnative-pg
+        app.kubernetes.io/version: 0.8.2
+        helm.sh/chart: vshnpostgresql-0.8.2
+      name: postgresql
+      namespace: instance-ns
+    spec:
+      affinity:
+        topologyKey: topology.kubernetes.io/zone
+      bootstrap:
+        initdb: null
+      enablePDB: false
+      enableSuperuserAccess: true
+      imageName: ghcr.io/cloudnative-pg/postgresql:18-standard-trixie
+      imagePullPolicy: IfNotPresent
+      instances: 1
+      logLevel: info
+      monitoring:
+        disableDefaultQueries: false
+        enablePodMonitor: false
+      postgresGID: 26
+      postgresUID: 26
+      postgresql: null
+      primaryUpdateMethod: switchover
+      primaryUpdateStrategy: unsupervised
+      storage:
+        size: 5Gi
+  3: |
+    apiVersion: batch/v1
+    kind: Job
+    metadata:
+      annotations:
+        helm.sh/hook: test
+        helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+      labels:
+        app.kubernetes.io/component: database-ping-test
+      name: postgresql-ping-test
+      namespace: instance-ns
+    spec:
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/component: database-ping-test
+          name: postgresql-ping-test
+        spec:
+          containers:
+            - args:
+                - -c
+                - apk add postgresql-client && psql "postgresql://$PGUSER:$PGPASS@postgresql-rw.instance-ns.svc.cluster.local:5432/${PGDBNAME:-$PGUSER}" -c 'SELECT 1'
+              command:
+                - sh
+              env:
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef:
+                      key: username
+                      name: postgresql-app
+                - name: PGPASS
+                  valueFrom:
+                    secretKeyRef:
+                      key: password
+                      name: postgresql-app
+                - name: PGDBNAME
+                  valueFrom:
+                    secretKeyRef:
+                      key: dbname
+                      name: postgresql-app
+                      optional: true
+              image: alpine:3.17
+              name: alpine
+          restartPolicy: Never
+  4: |
+    apiVersion: sigillum.helmetica.io/v1
+    kind: NetworkConfig
+    metadata:
+      labels:
+        app.kubernetes.io/instance: instance
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: postgresql
+        app.kubernetes.io/version: "18"
+        helm.sh/chart: postgresql-0.0.1
+      name: networkconfig
+    spec:
+      allowAllNamespaces: false
+      allowedNamespaces: []
+  5: |
+    apiVersion: adept.helmetica.io/v1
+    kind: Maintenance
+    metadata:
+      labels:
+        app.kubernetes.io/instance: instance
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: postgresql
+        app.kubernetes.io/version: "18"
+        helm.sh/chart: postgresql-0.0.1
+      name: default
+    spec:
+      suspend: false
+      window: ""
+  6: |
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      labels:
+        app.kubernetes.io/instance: instance
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: postgresql
+        app.kubernetes.io/version: "18"
+        helm.sh/chart: postgresql-0.0.1
+      name: allow-monitoring
+    spec:
+      ingress:
+        - from:
+            - namespaceSelector:
+                matchLabels:
+                  helmetica.io/monitoring: system
+      podSelector: {}
+      policyTypes:
+        - Ingress
+  7: |
+    apiVersion: libra.helmetica.io/v1
+    kind: BillingData
+    metadata:
+      labels:
+        app.kubernetes.io/instance: instance
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: postgresql
+        app.kubernetes.io/version: "18"
+        helm.sh/chart: postgresql-0.0.1
+      name: billing
+    spec: null
+  8: |
+    apiVersion: custos.helmetica.io/v1
+    kind: CredentialConfig
+    metadata:
+      labels:
+        app.kubernetes.io/instance: instance
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: postgresql
+        app.kubernetes.io/version: "18"
+        helm.sh/chart: postgresql-0.0.1
+      name: credentials
+    spec:
+      credentials:
+        valueMapping:
+          POSTGRESQL_DB:
+            key: dbname
+            kind: Secret
+            name: postgresql-app
+            source: objectRef
+          POSTGRESQL_HOST:
+            source: template
+            value: postgresql-rw.{{.InstanceNamespace}}.svc.cluster.local
+          POSTGRESQL_PASSWORD:
+            key: password
+            kind: Secret
+            name: postgresql-superuser
+            source: objectRef
+          POSTGRESQL_PORT:
+            source: const
+            value: "5432"
+          POSTGRESQL_URL:
+            source: template
+            value: postgres://{{.POSTGRESQL_USER}}:{{.POSTGRESQL_PASSWORD | urlquery}}@{{.POSTGRESQL_HOST}}:{{.POSTGRESQL_PORT}}/{{.POSTGRESQL_DB}}?sslmode=verify-full
+          POSTGRESQL_USER:
+            key: username
+            kind: Secret
+            name: postgresql-superuser
+            source: objectRef
+          ca.crt:
+            key: ca.crt
+            kind: Secret
+            name: postgresql-ca
+            source: objectRef
+  9: |
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      labels:
+        app.kubernetes.io/instance: instance
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: postgresql
+        app.kubernetes.io/version: "18"
+        helm.sh/chart: postgresql-0.0.1
+      name: allow-postgresql-peers
+    spec:
+      ingress:
+        - from:
+            - podSelector:
+                matchLabels:
+                  cnpg.io/cluster: postgresql
+          ports:
+            - port: 5432
+            - port: 8000
+      podSelector:
+        matchLabels:
+          cnpg.io/cluster: postgresql
+      policyTypes:
+        - Ingress
+  10: |
+    apiVersion: adept.helmetica.io/v1
+    kind: Definition
+    metadata:
+      labels:
+        app.kubernetes.io/instance: instance
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: postgresql
+        app.kubernetes.io/version: "18"
+        helm.sh/chart: postgresql-0.0.1
+      name: restart
+    spec:
+      description: Restart the PostgreSQL instances, one after the other
+      jobTemplate:
+        spec:
+          template:
+            spec:
+              containers:
+                - args:
+                    - annotate
+                    - cluster.postgresql.cnpg.io/postgresql
+                    - kubectl.kubernetes.io/restartedAt=$(POD_NAME)
+                    - --overwrite
+                  command:
+                    - kubectl
+                  env:
+                    - name: POD_NAME
+                      valueFrom:
+                        fieldRef:
+                          fieldPath: metadata.name
+                  image: registry.k8s.io/kubectl:v1.34.1
+                  name: restart
+              restartPolicy: Never

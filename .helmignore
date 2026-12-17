@@ -31,3 +31,5 @@ test/unit/__snapshot__/
 /athanor/
 # Docs are published on docs.helmetica.io, not packaged.
 docs/
+# Operator manifests for local testing, applied by the Justfile
+/upstream/
