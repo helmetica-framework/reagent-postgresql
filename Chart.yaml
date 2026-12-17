@@ -7,6 +7,10 @@ type: application
 
 version: 0.0.1
 
+annotations:
+  # Prefixes the chart name in the API group: v<major>.<vendor><chart name>
+  crd.bundle.helmetica.io/vendor: vshn
+
 appVersion: "18"
 
 dependencies:
