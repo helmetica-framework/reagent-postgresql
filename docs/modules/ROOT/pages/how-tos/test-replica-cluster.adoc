@@ -1,0 +1,172 @@
+= Test a CNPG replica cluster
+
+[WARNING]
+====
+These steps are a PoC.
+The reagent doesn't currently expose all necessary fields.
+It needs to be adjusted as soon as the reagent exposes all necessary functionality.
+====
+
+This walkthrough creates a second CloudNativePG `Cluster` in a new namespace of the same Kubernetes cluster.
+The target cluster follows the source with streaming replication.
+
+Set the names:
+
+[source,bash]
+----
+SRC_NS=<source-instance-namespace>
+SRC_CLUSTER=postgresql
+DST_NS=replica-test
+DST_CLUSTER=postgresql-replica
+SRC_HOST="${SRC_CLUSTER}-rw.${SRC_NS}.svc.cluster.local"
+----
+
+`SRC_NS` is the namespace from `kubectl get clusters.postgresql.cnpg.io -A`.
+It is not the claim namespace.
+
+== Allow the target namespace on the source
+
+The target must reach the source on port 5432.
+For an instance from this reagent, add `replica-test` to `network.allowedNamespaces` on the source claim.
+
+== Copy the source TLS secrets
+
+Use a different cluster name for the target.
+Then the target's own generated secrets cannot overwrite the copied source secrets.
+
+[source,bash]
+----
+mkdir -p /tmp/pg-replica-cnpg
+
+kubectl create namespace "$DST_NS"
+
+kubectl -n "$SRC_NS" get secret "$SRC_CLUSTER-replication" \
+  -o jsonpath='{.data.tls\.crt}' | base64 -d > /tmp/pg-replica-cnpg/tls.crt
+
+kubectl -n "$SRC_NS" get secret "$SRC_CLUSTER-replication" \
+  -o jsonpath='{.data.tls\.key}' | base64 -d > /tmp/pg-replica-cnpg/tls.key
+
+kubectl -n "$DST_NS" create secret tls "$SRC_CLUSTER-replication" \
+  --cert=/tmp/pg-replica-cnpg/tls.crt \
+  --key=/tmp/pg-replica-cnpg/tls.key
+
+kubectl -n "$SRC_NS" get secret "$SRC_CLUSTER-ca" \
+  -o jsonpath='{.data.ca\.crt}' | base64 -d > /tmp/pg-replica-cnpg/ca.crt
+
+kubectl -n "$DST_NS" create secret generic "$SRC_CLUSTER-ca" \
+  --from-file=ca.crt=/tmp/pg-replica-cnpg/ca.crt
+----
+
+== Create the replica Cluster
+
+The source is PostgreSQL 18.
+Use a matching 18 image.
+
+[source,bash]
+----
+kubectl apply -f - <<EOF
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: ${DST_CLUSTER}
+  namespace: ${DST_NS}
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18-standard-trixie
+  bootstrap:
+    pg_basebackup:
+      source: ${SRC_CLUSTER}
+  replica:
+    enabled: true
+    source: ${SRC_CLUSTER}
+  externalClusters:
+    - name: ${SRC_CLUSTER}
+      connectionParameters:
+        host: ${SRC_HOST}
+        port: "5432"
+        user: streaming_replica
+        dbname: postgres
+        sslmode: verify-full
+      sslKey:
+        name: ${SRC_CLUSTER}-replication
+        key: tls.key
+      sslCert:
+        name: ${SRC_CLUSTER}-replication
+        key: tls.crt
+      sslRootCert:
+        name: ${SRC_CLUSTER}-ca
+        key: ca.crt
+  storage:
+    size: 1Gi
+EOF
+----
+
+If your cluster has no default storage class, add `storageClass` under `storage`.
+
+== Wait for the target
+
+[source,bash]
+----
+kubectl -n "$DST_NS" wait --for=condition=Ready \
+  "cluster.postgresql.cnpg.io/$DST_CLUSTER" --timeout=300s
+
+kubectl -n "$DST_NS" get pods
+----
+
+== Check recovery and streaming
+
+[source,bash]
+----
+kubectl -n "$DST_NS" exec "$DST_CLUSTER-1" -- \
+  psql -h /controller/run -U postgres -d postgres \
+  -c 'select pg_is_in_recovery();'
+
+kubectl -n "$DST_NS" exec "$DST_CLUSTER-1" -- \
+  psql -h /controller/run -U postgres -d postgres \
+  -c 'select status, sender_host, sender_port from pg_stat_wal_receiver;'
+----
+
+Expect `t` and `streaming`.
+
+== Test data flow
+
+On the source, connect as a client in the `postgres` database:
+
+[source,sql]
+----
+create table repltest (id int primary key);
+insert into repltest values (1);
+----
+
+Read the table on the target:
+
+[source,bash]
+----
+kubectl -n "$DST_NS" exec "$DST_CLUSTER-1" -- \
+  psql -h /controller/run -U postgres -d postgres \
+  -c 'select * from repltest;'
+----
+
+Check that the target rejects writes:
+
+[source,bash]
+----
+kubectl -n "$DST_NS" exec "$DST_CLUSTER-1" -- \
+  psql -h /controller/run -U postgres -d postgres \
+  -c 'insert into repltest values (2);'
+----
+
+Expect `cannot execute INSERT in a read-only transaction`.
+
+== Clean up
+
+[source,bash]
+----
+kubectl delete cluster.postgresql.cnpg.io "$DST_CLUSTER" -n "$DST_NS"
+kubectl delete namespace "$DST_NS"
+----
+
+Do not promote the target during this test.
+Promotion detaches a standalone replica cluster permanently.
+
+Copy the TLS secrets again after the source rotates its certificates.

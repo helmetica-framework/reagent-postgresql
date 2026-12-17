@@ -1,0 +1,115 @@
+= Replication to external instances
+
+[WARNING]
+====
+These steps are a PoC.
+The reagent doesn't currently expose all necessary fields.
+It needs to be adjusted as soon as the reagent exposes all necessary functionality.
+====
+
+A PostgreSQL instance can replicate asynchronously to another PostgreSQL.
+The source is a CloudNativePG `Cluster`, like the one this reagent provisions.
+Pick a method by the target:
+
+* <<_cnpg_replica_cluster>> when the target is also CloudNativePG and the source is directly reachable.
+* <<_streaming_to_plain_postgresql>> when the target is a self-managed PostgreSQL server.
+* <<_wal_archive_from_object_storage>> when the target is also CloudNativePG and no direct connection is available.
+
+All three methods are asynchronous by default.
+The source accepts commits before the target has the data.
+
+== CNPG replica cluster
+
+A replica cluster is a second CloudNativePG `Cluster` in continuous recovery.
+It doesn't have to be provisioned via this reagent.
+It streams from the source and follows it.
+It is read-only until it is promoted.
+Promoting a standalone replica cluster detaches it from the source permanently.
+The target must run the same PostgreSQL major version as the source.
+See xref:how-tos/test-replica-cluster.adoc[Test a CNPG replica cluster] for a walkthrough.
+
+In CloudNativePG, set up a standalone replica cluster like this:
+
+* Set `spec.replica.enabled` to `true` and `spec.replica.source` to the name of an entry in `spec.externalClusters`.
+* Bootstrap with `spec.bootstrap.pg_basebackup.source` to stream the base backup, or with `spec.bootstrap.recovery.source` to restore it from object storage first.
+* Let the source allow the target on port 5432.
+  In this reagent, add the target's namespace with `network.allowedNamespaces` or expose it publicly, if available.
+* Copy the source's `<cluster>-replication` and `<cluster>-ca` secrets to the replica's namespace/cluster.
+
+[source,yaml]
+----
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: postgresql-replica
+  namespace: other
+spec:
+  instances: 1
+  bootstrap:
+    pg_basebackup:
+      source: postgresql
+  replica:
+    enabled: true
+    source: postgresql
+  externalClusters:
+    - name: postgresql
+      connectionParameters:
+        host: postgresql-rw.INSTANCE_NAMESPACE.svc.cluster.local
+        port: "5432"
+        user: streaming_replica
+        dbname: postgres
+        sslmode: verify-full
+      sslKey:
+        name: postgresql-replication
+        key: tls.key
+      sslCert:
+        name: postgresql-replication
+        key: tls.crt
+      sslRootCert:
+        name: postgresql-ca
+        key: ca.crt
+----
+
+Every CloudNativePG cluster has the `streaming_replica` user and its client certificate.
+For failback the source cluster will need direct access to the target cluster.
+
+The replica cluster replays WAL continuously.
+Roles and databases come from the source and cannot change until promotion.
+See the CloudNativePG link:https://cloudnative-pg.io/docs/current/replica_cluster[replica cluster] documentation for distributed topologies, controlled switchover and delayed replicas.
+
+== Streaming to plain PostgreSQL
+
+Use this when the target is a self-managed PostgreSQL server.
+The target copies the data with `pg_basebackup`, then streams WAL from the source as a standby.
+See xref:how-tos/test-streaming.adoc[Test streaming to plain PostgreSQL] for a Docker walkthrough.
+
+. Make the source reachable on port 5432 and allow the target.
+. Copy `<cluster>-replication` and `<cluster>-ca` from the source namespace to the target.
+  Put `tls.crt` and `tls.key` into a key file pair owned by the `postgres` user, and `ca.crt` into the CA file.
+. Run `pg_basebackup` against the source's read-write service as `streaming_replica` with `-R`.
+
+[source,console]
+----
+$ pg_basebackup -D /var/lib/postgresql/data -Fp -Xs -P -R \
+    -d "host=postgresql-rw.INSTANCE_NAMESPACE.svc.cluster.local \
+        port=5432 user=streaming_replica dbname=postgres \
+        sslmode=verify-full sslrootcert=/etc/ssl/postgresql/ca.crt \
+        sslcert=/etc/ssl/postgresql/tls.crt sslkey=/etc/ssl/postgresql/tls.key"
+----
+
+`-R` writes `standby.signal` and sets `primary_conninfo`.
+Start the target to begin streaming.
+The target must run the same PostgreSQL major version as the source.
+For failback, the source needs to be able to reach the target.
+
+== WAL archive from object storage
+
+CloudNativePG writes base backups and WAL to object storage with Barman Cloud.
+A target restores a base backup, then replays WAL from the archive.
+The transfer is async. 
+The recovery point is about one WAL segment or the archive timeout.
+Which is 5 minutes by default.
+
+For a CloudNativePG target, use a replica cluster and point `externalClusters` at the object store.
+See xref:how-tos/test-object-store-replication.adoc[Test replication from an object store] for a walkthrough.
+

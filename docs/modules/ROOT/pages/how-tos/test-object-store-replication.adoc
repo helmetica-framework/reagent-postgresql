@@ -1,0 +1,172 @@
+= Test replication from an object store
+
+[WARNING]
+====
+These steps are a PoC.
+The reagent doesn't currently expose all necessary fields.
+It needs to be adjusted as soon as the reagent exposes all necessary functionality.
+====
+
+This walkthrough creates a CloudNativePG replica `Cluster` that restores from the source's object store.
+It uses the Barman Cloud Plugin and the bucket that the source instance provisions through COSI.
+
+[NOTE]
+====
+Ensure that the barman plugin is compatible with the installed CNPG operator.
+====
+
+== Set the names
+
+[source,bash]
+----
+SRC_NS=<source-instance-namespace>
+DST_NS=<target-namespace>
+SRC_CLUSTER=postgresql
+DST_CLUSTER=postgresql-objectstore-replica
+OBJECT_STORE="$SRC_CLUSTER"
+----
+
+`SRC_NS` is the namespace from `kubectl get clusters.postgresql.cnpg.io -A`.
+The source reagent instance creates an `ObjectStore` and a `ScheduledBackup` with `immediate: true`.
+
+== Check the source backup
+
+[source,bash]
+----
+kubectl -n "$SRC_NS" get objectstores.barmancloud.cnpg.io
+kubectl -n "$SRC_NS" get backups.postgresql.cnpg.io
+----
+
+Expect an `ObjectStore` named `postgresql` and a `Backup` with phase `completed`.
+If no backup is complete yet, wait for the scheduled backup.
+
+== Copy the backup credentials and ObjectStore
+
+The target namespace needs the credentials Secret and the `ObjectStore`.
+Find the credentials Secret from the source `ObjectStore`:
+
+[source,bash]
+----
+CREDS_SECRET=$(kubectl -n "$SRC_NS" get objectstores.barmancloud.cnpg.io "$OBJECT_STORE" \
+  -o jsonpath='{.spec.configuration.s3Credentials.accessKeyId.name}')
+----
+
+Create the target namespace, then copy the Secret and the `ObjectStore`.
+Remove the source namespace, owner references and status.
+The copy uses `yq`.
+
+[source,bash]
+----
+kubectl create namespace "$DST_NS" --dry-run=client -o yaml | kubectl apply -f -
+
+kubectl -n "$SRC_NS" get secret "$CREDS_SECRET" -o yaml \
+  | yq 'del(.metadata.namespace, .metadata.uid, .metadata.resourceVersion, .metadata.creationTimestamp, .metadata.ownerReferences, .metadata.managedFields, .metadata.labels)' \
+  | kubectl -n "$DST_NS" apply -f -
+
+kubectl -n "$SRC_NS" get objectstores.barmancloud.cnpg.io "$OBJECT_STORE" -o yaml \
+  | yq 'del(.metadata.namespace, .metadata.uid, .metadata.resourceVersion, .metadata.creationTimestamp, .metadata.generation, .metadata.ownerReferences, .metadata.managedFields, .metadata.labels, .status)' \
+  | kubectl -n "$DST_NS" apply -f -
+----
+
+== Create the replica Cluster
+
+The target uses the same PostgreSQL major version as the source.
+
+[source,bash]
+----
+kubectl apply -f - <<EOF
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: ${DST_CLUSTER}
+  namespace: ${DST_NS}
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18-standard-trixie
+  storage:
+    size: 1Gi
+  bootstrap:
+    recovery:
+      source: ${SRC_CLUSTER}
+  replica:
+    enabled: true
+    source: ${SRC_CLUSTER}
+  externalClusters:
+    - name: ${SRC_CLUSTER}
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: ${OBJECT_STORE}
+          serverName: ${SRC_CLUSTER}
+EOF
+----
+
+== Wait and verify
+
+[source,bash]
+----
+kubectl -n "$DST_NS" wait --for=condition=Ready \
+  "cluster.postgresql.cnpg.io/$DST_CLUSTER" --timeout=300s
+
+kubectl -n "$DST_NS" exec "$DST_CLUSTER-1" -- \
+  psql -h /controller/run -U postgres -d postgres \
+  -c 'select pg_is_in_recovery();'
+
+kubectl -n "$DST_NS" exec "$DST_CLUSTER-1" -- \
+  psql -h /controller/run -U postgres -d postgres \
+  -c 'select count(*) from pg_stat_wal_receiver;'
+----
+
+Expect `t` and `0`.
+This method has no streaming connection.
+
+== Test new data through the archive
+
+On the source:
+
+[source,bash]
+----
+kubectl -n "$SRC_NS" exec "$SRC_CLUSTER-1" -- \
+  psql -h /controller/run -U postgres -d postgres \
+  -c 'create table repltest_obj (id int primary key);'
+
+kubectl -n "$SRC_NS" exec "$SRC_CLUSTER-1" -- \
+  psql -h /controller/run -U postgres -d postgres \
+  -c 'insert into repltest_obj values (1);'
+
+kubectl -n "$SRC_NS" exec "$SRC_CLUSTER-1" -- \
+  psql -h /controller/run -U postgres -d postgres \
+  -c 'select pg_switch_wal();'
+----
+
+Wait a few seconds.
+Then read the table on the target until row 1 appears:
+
+[source,bash]
+----
+kubectl -n "$DST_NS" exec "$DST_CLUSTER-1" -- \
+  psql -h /controller/run -U postgres -d postgres \
+  -c 'select * from repltest_obj;'
+----
+
+Check that writes fail on the target:
+
+[source,bash]
+----
+kubectl -n "$DST_NS" exec "$DST_CLUSTER-1" -- \
+  psql -h /controller/run -U postgres -d postgres \
+  -c 'insert into repltest_obj values (2);'
+----
+
+Expect `cannot execute INSERT in a read-only transaction`.
+
+== Clean up
+
+[source,bash]
+----
+kubectl -n "$DST_NS" delete cluster.postgresql.cnpg.io "$DST_CLUSTER"
+kubectl delete namespace "$DST_NS"
+----
+
+This deletes the replica `Cluster`, the copied `ObjectStore` and the copied credentials.
+The source is unchanged.
