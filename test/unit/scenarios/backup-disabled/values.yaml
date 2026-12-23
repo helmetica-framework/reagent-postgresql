@@ -1,0 +1,3 @@
+# No backups: no bucket, no WAL archiving, no scheduled backup.
+backup:
+  enabled: false

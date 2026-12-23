@@ -1,10 +1,33 @@
-# How this service is backed up. CloudNativePG writes its own backups to object storage,
-# so this will be BucketOnly once backups are wired up. Off until then, and not settable
-# on a claim.
-'#backup':
-  export: false
+# How this service is backed up. CloudNativePG archives the WAL and takes base backups
+# itself through the barman-cloud plugin (templates/backup.yaml); ampulla provisions the
+# bucket it writes to.
 backup:
-  enabled: false
+  # Whether the service is backed up at all. Off also stops WAL archiving.
+  enabled: true
+
+  # The operator writes the backups, ampulla only provisions the bucket. Not settable on a
+  # claim: a k8up copy of a running database's volumes is no consistent backup.
+  '#mode':
+    export: false
+  mode: BucketOnly
+
+  # When the base backup runs, as a cron expression. Empty gets a nightly time between
+  # 22:00 and 06:00, generated from the name of the instance so that it stays put across
+  # upgrades and no two instances start in the same minute.
+  schedule:
+    backup: ""
+
+  # How many days of backups are kept. Any point in that window can be restored.
+  retention:
+    '#keepDaily':
+      type: integer
+      minimum: 1
+    keepDaily: 6
+
+  # The COSI classes the bucket is provisioned from. Empty takes the backup controller's
+  # default, which is how a cluster keeps all its backups in one place.
+  bucketClassName: ""
+  bucketAccessClassName: ""
 
 # Collect billing relevant values from the claim.
 '#billing':
@@ -110,3 +133,11 @@ vshnpostgresql:
     enablePDB: "cel: values.service.instances > 1"
     # The service user gets the superuser, see templates/credentials.yaml.
     enableSuperuserAccess: true
+    # The barman-cloud plugin archives the WAL to the ObjectStore in templates/backup.yaml.
+    # The server name is the path in the bucket: a major upgrade restarts the WAL
+    # timeline, so each major writes to a path of its own.
+    plugins: >-
+      cel: values.backup.enabled ? [{'name': 'barman-cloud.cloudnative-pg.io',
+      'enabled': true, 'isWALArchiver': true, 'parameters': {
+      'barmanObjectName': 'postgresql-object-store',
+      'serverName': 'postgresql-' + values.service.majorVersion}}] : []

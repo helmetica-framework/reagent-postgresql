@@ -7,6 +7,13 @@ vshnpostgresql:
     enablePDB: false
     imageName: ghcr.io/cloudnative-pg/postgresql:18-standard-trixie
     instances: 1
+    plugins:
+      - enabled: true
+        isWALArchiver: true
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: postgresql-object-store
+          serverName: postgresql-18
     storage:
       size: 5Gi
   version:

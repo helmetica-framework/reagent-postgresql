@@ -92,3 +92,112 @@ tests:
           path: spec.ingress[0].from[0].podSelector.matchLabels
           value:
             cnpg.io/cluster: postgresql
+
+  # The BackupPolicy azoth renders, the BackupTemplate, the ScheduledBackup and the
+  # plugin entry all disappear, rather than rendering disabled.
+  - it: renders without backups
+    values:
+      - ./scenarios/backup-disabled/values.yaml
+      - ./scenarios/backup-disabled/computed.yaml
+    asserts:
+      - matchSnapshot: {}
+
+  - it: renders with a backup schedule and retention of its own
+    values:
+      - ./scenarios/backup-custom/values.yaml
+      - ./scenarios/backup-custom/computed.yaml
+    asserts:
+      - matchSnapshot: {}
+
+  - it: renders no backup resources when backups are off
+    values:
+      - ./scenarios/backup-disabled/values.yaml
+      - ./scenarios/backup-disabled/computed.yaml
+    template: templates/backup.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  # A Cluster pointing at an ObjectStore that never comes fails WAL archiving forever.
+  - it: drops the plugin when backups are off
+    values:
+      - ./scenarios/backup-disabled/values.yaml
+      - ./scenarios/backup-disabled/computed.yaml
+    template: charts/vshnpostgresql/templates/cluster.yaml
+    asserts:
+      - notExists:
+          path: spec.plugins
+
+  # A major upgrade restarts the WAL timeline, so each major archives to a path of its own.
+  - it: archives WAL through barman-cloud under a per-major path
+    values:
+      - ./scenarios/backup-custom/values.yaml
+      - ./scenarios/backup-custom/computed.yaml
+    template: charts/vshnpostgresql/templates/cluster.yaml
+    asserts:
+      - equal:
+          path: spec.plugins[0]
+          value:
+            name: barman-cloud.cloudnative-pg.io
+            enabled: true
+            isWALArchiver: true
+            parameters:
+              barmanObjectName: postgresql-object-store
+              serverName: postgresql-17
+
+  # CNPG's cron has a seconds field. Without the leading 0 the minute reads as seconds.
+  - it: turns the 5-field schedule into CNPG's 6 fields
+    values:
+      - ./scenarios/backup-custom/values.yaml
+      - ./scenarios/backup-custom/computed.yaml
+    template: templates/backup.yaml
+    documentSelector:
+      path: kind
+      value: ScheduledBackup
+    asserts:
+      - equal:
+          path: spec.schedule
+          value: "0 0 2 * * *"
+      - equal:
+          path: spec.method
+          value: plugin
+      - equal:
+          path: spec.pluginConfiguration.name
+          value: barman-cloud.cloudnative-pg.io
+      - equal:
+          path: spec.cluster.name
+          value: postgresql
+
+  - it: points the ObjectStore at ampulla's bucket with the retention in days
+    values:
+      - ./scenarios/backup-custom/values.yaml
+      - ./scenarios/backup-custom/computed.yaml
+    template: templates/backup.yaml
+    documentSelector:
+      path: kind
+      value: BackupTemplate
+    asserts:
+      - equal:
+          path: spec.policyName
+          value: instance
+      - equal:
+          path: spec.template.spec.retentionPolicy
+          value: 14d
+      - equal:
+          path: spec.template.spec.configuration.destinationPath
+          value: "s3://${s3.bucket}/"
+      - equal:
+          path: spec.template.spec.configuration.endpointURL
+          value: "${s3.url}"
+      - equal:
+          path: spec.template.spec.configuration.s3Credentials.accessKeyId
+          value: "${s3.accessKeyRef}"
+      - equal:
+          path: spec.template.spec.configuration.s3Credentials.secretAccessKey
+          value: "${s3.secretKeyRef}"
+      # Garage only answers requests signed for its own region.
+      - contains:
+          path: spec.template.spec.instanceSidecarConfiguration.env
+          content:
+            name: AWS_DEFAULT_REGION
+            value: "${s3.region}"

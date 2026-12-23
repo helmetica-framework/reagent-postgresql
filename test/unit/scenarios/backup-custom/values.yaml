@@ -1,0 +1,9 @@
+# A backup with a schedule and a retention of its own, on another major version, whose
+# WAL goes to a path of its own.
+backup:
+  schedule:
+    backup: "0 2 * * *"
+  retention:
+    keepDaily: 14
+service:
+  majorVersion: "17"
