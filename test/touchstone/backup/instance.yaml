@@ -1,0 +1,10 @@
+apiVersion: (join('', ['v', $major, '-', $id, '.vshn', $chart, '.helmetica-bundles.io/bundle']))
+kind: ($kind)
+metadata:
+  name: ($instance)
+spec:
+  approval:
+    strategy: Automatic
+  version: ($version)
+  # Defaults of the chart's values.yaml: one PostgreSQL 18 instance, backed up.
+  values: {}

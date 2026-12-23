@@ -1,0 +1,13 @@
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: backup
+spec:
+  description: >-
+    Claims an instance with the default values, which back it up, and checks that
+    ampulla wrote the ObjectStore, the WAL archive works and the first scheduled
+    base backup completed in the bucket ampulla provisioned.
+  steps:
+    - name: claim an instance and check its backups
+      use:
+        template: ../shared/claim.yaml

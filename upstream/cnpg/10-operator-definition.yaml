@@ -86,6 +86,9 @@ spec:
     - name: publications.postgresql.cnpg.io
     - name: scheduledbackups.postgresql.cnpg.io
     - name: subscriptions.postgresql.cnpg.io
+    # Installed by the barman-cloud plugin, not the chart. Ampulla writes the
+    # instance's ObjectStore with the instance's rights, which come from this list.
+    - name: objectstores.barmancloud.cnpg.io
   harnessRef:
     kind: OperatorHarness
     name: cnpg
@@ -97,6 +100,10 @@ spec:
       verbs: [create, get, list, watch, update, patch, delete]
     - apiGroups: [apps]
       resources: [deployments]
+      verbs: [get, list, watch]
+    # The operator finds plugins, barman-cloud among them, by their Service.
+    - apiGroups: [""]
+      resources: [services]
       verbs: [get, list, watch]
     - apiGroups: [discovery.k8s.io]
       resources: [endpointslices]

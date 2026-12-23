@@ -1,0 +1,16 @@
+# Chrysopoeia denies all ingress into a namespace that manages a group. The operator
+# talks to the plugin over gRPC on 9090, so let that through, like allow-webhooks.
+# Applied into the operator's instance namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-barman-cloud
+spec:
+  podSelector:
+    matchLabels:
+      app: barman-cloud
+  policyTypes:
+  - Ingress
+  ingress:
+  - ports:
+    - port: 9090

@@ -1,0 +1,29 @@
+# Asserted once the HelmRelease is ready. $instanceNs is the namespace chrysopoeia
+# released the chart into.
+#
+# Ampulla rendered the ObjectStore once the BackupPolicy's bucket was provisioned.
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: postgresql-object-store
+  namespace: ($instanceNs)
+---
+# The archiver recovers from the time before the ObjectStore existed.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: postgresql
+  namespace: ($instanceNs)
+status:
+  (conditions[?type == 'ContinuousArchiving']):
+    - status: "True"
+---
+# The ScheduledBackup's immediate first backup, written through the plugin.
+apiVersion: postgresql.cnpg.io/v1
+kind: Backup
+metadata:
+  namespace: ($instanceNs)
+  labels:
+    cnpg.io/scheduled-backup: postgresql-default
+status:
+  phase: completed

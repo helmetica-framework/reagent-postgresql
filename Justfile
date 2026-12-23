@@ -26,6 +26,10 @@ CHAINSAW_CMD := "go run github.com/kyverno/chainsaw@" + CHAINSAW_VERSION
 # renovate: datasource=github-releases depName=helm-unittest/helm-unittest
 UNITTEST_VERSION := "v1.2.1"
 
+# The plugin CloudNativePG archives WAL and takes backups through
+# renovate: datasource=github-releases depName=cloudnative-pg/plugin-barman-cloud
+BARMAN_CLOUD_VERSION := "v0.16.0"
+
 # Pinned until we have a tag, renovate bumps it
 # renovate: datasource=go depName=github.com/helmetica-framework/transmuter
 TRANSMUTER_VERSION := "v0.0.0-20260916092140-fd181efed90a"
@@ -176,12 +180,32 @@ _setup_upstream_crds:
     kubectl -n "$(kubectl -n "$ns" get cnpgoperator/cnpg-operator -o jsonpath='{.status.instanceNamespace}')" \
         apply -f upstream/cnpg/30-allow-webhooks.yaml
     kubectl -n "$ns" wait --for=jsonpath='{.status.releaseStatus}'=Ready cnpgoperator/cnpg-operator --timeout 300s
+    # The barman-cloud plugin has to run in the operator's namespace, where the operator
+    # discovers it. Its release manifest hard-codes cnpg-system.
+    opns="$(kubectl -n "$ns" get cnpgoperator/cnpg-operator -o jsonpath='{.status.instanceNamespace}')"
+    curl -sSfL "https://github.com/cloudnative-pg/plugin-barman-cloud/releases/download/{{ BARMAN_CLOUD_VERSION }}/manifest.yaml" \
+        | sed "s/cnpg-system/$opns/g" | kubectl apply -f -
+    # The operator reaches the API through the harness proxy, whose cluster-wide lists only
+    # return objects carrying the group's label: the plugin's Service and its TLS secrets.
+    kubectl -n "$opns" label --overwrite service/barman-cloud requires.helmetica.io/cnpg=
+    for cert in barman-cloud-server barman-cloud-client; do
+        kubectl -n "$opns" patch certificate "$cert" --type merge \
+            -p '{"spec":{"secretTemplate":{"labels":{"requires.helmetica.io/cnpg":""}}}}'
+    done
+    kubectl -n "$opns" apply -f upstream/barman-cloud/allow-operator.yaml
+    kubectl -n "$opns" wait --for condition=Available deployment/barman-cloud --timeout 180s
 
 # Remove what _setup_upstream_crds installed. Every PostgreSQL instance has to be gone first.
 _remove_upstream_crds:
     #!/usr/bin/env bash
     read -r -p "Do you want to remove the CloudNativePG operator? [y/N] " answer
     [[ "$answer" =~ ^[Yy]$ ]] || exit 0
+    # The plugin first: it lives in the operator's namespace.
+    opns="$(kubectl -n {{ HELMETICA_NAMESPACE }} get cnpgoperator/cnpg-operator -o jsonpath='{.status.instanceNamespace}' 2>/dev/null || true)"
+    if [ -n "$opns" ]; then
+        curl -sSfL "https://github.com/cloudnative-pg/plugin-barman-cloud/releases/download/{{ BARMAN_CLOUD_VERSION }}/manifest.yaml" \
+            | sed "s/cnpg-system/$opns/g" | kubectl delete --ignore-not-found -f -
+    fi
     # The operator first, so its namespace and webhook policy go with it.
     kubectl -n {{ HELMETICA_NAMESPACE }} delete -f upstream/cnpg/20-operator.yaml --ignore-not-found
     kubectl -n {{ HELMETICA_NAMESPACE }} delete -f upstream/cnpg/10-operator-definition.yaml --ignore-not-found
