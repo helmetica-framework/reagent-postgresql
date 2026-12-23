@@ -2,7 +2,7 @@
 
 == Unreleased
 
-* Backups, on by default: continuous WAL archiving and a nightly base backup through the barman-cloud plugin, into a bucket ampulla provisions. `backup.schedule.backup` and `backup.retention.keepDaily` (6 days) are settable on the claim. The CloudNativePG operator's namespace needs the barman-cloud plugin, see xref:how-tos/develop.adoc[Develop and test].
+* Backups, on by default: continuous WAL archiving and a nightly base backup through the barman-cloud plugin, into a bucket ampulla provisions. `backup.enabled`, `backup.schedule.backup` (5-field cron), `backup.retention.keepDaily` (6 days) and the bucket classes are settable on the claim. Instances from 0.0.1 turn backups on with the upgrade: their pods restart and wait for the bucket, so plan the upgrade for a maintenance window or set `backup.enabled: false` first. The CloudNativePG operator's namespace needs the barman-cloud plugin, see xref:how-tos/develop.adoc[Develop and test].
 
 == 0.0.1
 

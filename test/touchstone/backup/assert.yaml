@@ -8,7 +8,8 @@ metadata:
   name: postgresql-object-store
   namespace: ($instanceNs)
 ---
-# The archiver recovers from the time before the ObjectStore existed.
+# WAL archiving works once the instance runs, which it only does once ampulla wrote the
+# ObjectStore.
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:

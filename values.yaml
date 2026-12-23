@@ -11,10 +11,15 @@ backup:
     export: false
   mode: BucketOnly
 
-  # When the base backup runs, as a cron expression. Empty gets a nightly time between
-  # 22:00 and 06:00, generated from the name of the instance so that it stays put across
-  # upgrades and no two instances start in the same minute.
+  # When the base backup runs, as a 5-field cron expression. Empty gets a nightly time
+  # between 22:00 and 06:00, generated from the name of the instance so that it stays put
+  # across upgrades and no two instances start in the same minute. CloudNativePG wants a
+  # leading seconds field, templates/backup.yaml adds it; anything but five fields would
+  # come out wrong, so the claim refuses it.
   schedule:
+    '#backup':
+      type: string
+      pattern: '^$|^[^ ]+( [^ ]+){4}$'
     backup: ""
 
   # How many days of backups are kept. Any point in that window can be restored.

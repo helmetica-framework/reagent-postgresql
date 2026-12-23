@@ -3,8 +3,9 @@
   Its bucket only exists once ampulla provisioned it for the instance's BackupPolicy, so
   ampulla writes the object and fills in the ${...} placeholders from the policy's status.
   The ScheduledBackup and the Cluster's plugin entry need nothing from the bucket and are
-  rendered here and in values.yaml directly; until the ObjectStore exists the archiver
-  reports failures and catches up once it does.
+  rendered here and in values.yaml directly. The plugin refuses to create an instance pod
+  until the ObjectStore exists, so a new instance, or a running one that turns backups
+  on, waits for its bucket before PostgreSQL starts.
 */}}
 {{- if .Values.backup.enabled }}
 {{- $cluster := .Values.vshnpostgresql.fullnameOverride }}

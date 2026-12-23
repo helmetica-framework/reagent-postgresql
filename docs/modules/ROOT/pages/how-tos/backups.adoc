@@ -5,7 +5,7 @@ CloudNativePG archives the write-ahead log continuously and takes a base backup 
 Any point in the retention window can be restored, not only the nightly backups.
 
 The nightly time is between 22:00 and 06:00, derived from the instance's name so that it stays put and no two instances start in the same minute.
-Set `backup.schedule.backup` to a cron expression to pick the time yourself, and `backup.retention.keepDaily` to the number of days to keep, 6 by default:
+Set `backup.schedule.backup` to a 5-field cron expression to pick the time yourself, and `backup.retention.keepDaily` to the number of days to keep, 6 by default:
 
 [source,yaml]
 ----
@@ -24,6 +24,9 @@ The base backups are listed in the instance namespace:
 ----
 $ kubectl -n <instance-namespace> get backups.postgresql.cnpg.io
 ----
+
+An instance with backups only starts once its bucket is provisioned.
+Turning backups on for a running instance restarts its pods, and they wait for the bucket too, so the instance is unavailable until then.
 
 Set `backup.enabled` to `false` to turn backups off.
 That also stops archiving the write-ahead log, so nothing of the instance can be restored.
