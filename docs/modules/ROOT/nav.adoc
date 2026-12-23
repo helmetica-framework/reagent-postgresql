@@ -5,9 +5,13 @@
 
 .How-tos
 * xref:how-tos/connect.adoc[Connect your application]
+* xref:how-tos/test-streaming.adoc[Test streaming to plain PostgreSQL]
+* xref:how-tos/test-replica-cluster.adoc[Test a CNPG replica cluster]
+* xref:how-tos/test-object-store-replication.adoc[Test replication from an object store]
 
 .Explanations
 * xref:explanations/topology.adoc[Topology]
+* xref:explanations/replication.adoc[Replication]
 * xref:explanations/rituals.adoc[Rituals]
 
 .References
