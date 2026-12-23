@@ -2,7 +2,7 @@
 
 A helmetica reagent for PostgreSQL, wrapping `vshnpostgresql` as its prima materia and running on the CloudNativePG operator.
 
-Ordering one provisions one to three PostgreSQL instances with TLS, network policies and credentials.
+Ordering one provisions one to three PostgreSQL instances with TLS, network policies, credentials and backups.
 
 Documentation: https://docs.helmetica.io/reagent-postgresql/
 

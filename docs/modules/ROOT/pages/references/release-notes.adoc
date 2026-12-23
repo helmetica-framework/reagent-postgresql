@@ -1,5 +1,9 @@
 = Release notes
 
+== Unreleased
+
+* Backups, on by default: continuous WAL archiving and a nightly base backup through the barman-cloud plugin, into a bucket ampulla provisions. `backup.schedule.backup` and `backup.retention.keepDaily` (6 days) are settable on the claim. The CloudNativePG operator's namespace needs the barman-cloud plugin, see xref:how-tos/develop.adoc[Develop and test].
+
 == 0.0.1
 
 * First release: PostgreSQL 15 to 19 on CloudNativePG, one to three instances, TLS and credentials, built on azoth.

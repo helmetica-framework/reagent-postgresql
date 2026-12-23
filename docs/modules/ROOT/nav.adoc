@@ -5,6 +5,7 @@
 
 .How-tos
 * xref:how-tos/connect.adoc[Connect your application]
+* xref:how-tos/backups.adoc[Back up an instance]
 
 .Explanations
 * xref:explanations/topology.adoc[Topology]

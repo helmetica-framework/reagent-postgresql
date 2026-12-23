@@ -1,0 +1,32 @@
+= Back up an instance
+
+Backups are enabled by default.
+CloudNativePG archives the write-ahead log continuously and takes a base backup every night, both through the barman-cloud plugin, into a bucket the framework provisions for the instance.
+Any point in the retention window can be restored, not only the nightly backups.
+
+The nightly time is between 22:00 and 06:00, derived from the instance's name so that it stays put and no two instances start in the same minute.
+Set `backup.schedule.backup` to a cron expression to pick the time yourself, and `backup.retention.keepDaily` to the number of days to keep, 6 by default:
+
+[source,yaml]
+----
+spec:
+  values:
+    backup:
+      schedule:
+        backup: "0 2 * * *"
+      retention:
+        keepDaily: 14
+----
+
+The base backups are listed in the instance namespace:
+
+[source,console]
+----
+$ kubectl -n <instance-namespace> get backups.postgresql.cnpg.io
+----
+
+Set `backup.enabled` to `false` to turn backups off.
+That also stops archiving the write-ahead log, so nothing of the instance can be restored.
+
+Restoring is not self-service yet: a claim cannot start from a backup.
+Ask your platform operator, who can bootstrap a new CloudNativePG cluster from the instance's object store.

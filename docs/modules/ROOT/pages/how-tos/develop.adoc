@@ -18,6 +18,12 @@ The touchstone is what proves the expressions themselves.
 The operator needs a chrysopoeia that knows `localRules`, v0.3.0 or later.
 Chrysopoeia denies all ingress into the operator's namespace, so `upstream/cnpg/30-allow-webhooks.yaml` lets the API server reach the operator's webhooks.
 
+Backups go through the barman-cloud plugin, which has to run in the operator's namespace.
+The same recipes install it from its release manifest, version `BARMAN_CLOUD_VERSION` in the Justfile, and `upstream/barman-cloud/allow-operator.yaml` lets the operator reach it.
+The operator talks to the API through chrysopoeia's harness proxy, whose cluster-wide lists only return objects labelled `requires.helmetica.io/cnpg`, so the recipes put that label on the plugin's Service and TLS secrets.
+
+The touchstone needs `flock` and a working helm registry login, so run it in the athanor devcontainer.
+
 The touchstone tests share their setup through `test/touchstone/shared/claim.yaml`, a chainsaw step template.
 Each test folder holds a `chainsaw-test.yaml` that uses it, an `instance.yaml` with the claim, and an `assert.yaml` checked once the release is ready.
 `connect` also runs a client Job that connects with the credentials Secret over TLS.
